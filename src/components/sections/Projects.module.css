@@ -12,11 +12,30 @@
     margin-bottom: 30px;
 }
 
+.terminalHint {
+    display: block;
+    font-family: monospace;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    color: var(--main-color);
+    opacity: 0.75;
+    margin-bottom: 12px;
+}
+
 .header h1 {
     font-size: clamp(2rem, 5vw, 3.5rem);
-    text-shadow: 0 0 15px var(--main-color);
     font-weight: bold;
     margin-bottom: 12px;
+}
+
+.headingLine {
+    width: 96px;
+    height: 3px;
+    margin: 0 auto 14px;
+    border-radius: 999px;
+    background: var(--main-color);
+    box-shadow: 0 0 12px var(--main-color);
+    transform-origin: center;
 }
 
 .dragHint {
@@ -30,6 +49,23 @@
     justify-content: center;
     gap: 6px;
     user-select: none;
+}
+
+.dragHint i {
+    display: inline-block;
+    animation: dragNudge 2.4s ease-in-out infinite;
+}
+
+@keyframes dragNudge {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(-5px);
+    }
 }
 
 /* ===========================
@@ -56,6 +92,7 @@
     width: 0;
     height: 0;
     cursor: grab;
+    will-change: transform;
 }
 
 .carousel:active {
@@ -70,7 +107,6 @@
     border-radius: 20px;
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
     box-shadow: 0 0 20px var(--main-color);
     transition: box-shadow 0.4s, background 0.4s;
     top: 0;
@@ -94,13 +130,35 @@
     inset: 0;
     z-index: 0;
     overflow: hidden;
+    background-color: var(--second-bg-color);
+    background-image: linear-gradient(100deg,
+            transparent 20%,
+            color-mix(in srgb, var(--main-color) 16%, transparent) 50%,
+            transparent 80%);
+    background-size: 200% 100%;
+    animation: imageShimmer 1.4s linear infinite;
+}
+
+.imageContainer:has(.projectImage[data-loaded='true']) {
+    animation: none;
+    background-image: none;
+}
+
+@keyframes imageShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
 }
 
 .projectImage {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s;
+    transition: transform 0.45s ease;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
@@ -154,9 +212,14 @@
 
 .projectLink {
     display: inline-block;
+    position: relative;
+    overflow: hidden;
     text-decoration: none;
     font-size: 0.8rem;
     font-weight: bold;
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
     color: var(--second-bg-color);
     background-color: var(--main-color);
     padding: 6px 14px;
@@ -169,6 +232,21 @@
 .projectLink:hover {
     background-color: var(--foreground);
     color: var(--main-color);
+}
+
+/* On hover-capable devices, reveal the carousel button on card hover. */
+@media (hover: hover) {
+    .card .projectLink {
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 0.3s ease, transform 0.3s ease, background-color 0.3s, color 0.3s;
+    }
+
+    .card:hover .projectLink,
+    .card:focus-within .projectLink {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ===========================
@@ -190,7 +268,6 @@
     border: 1px solid var(--glass-border);
     border-radius: 14px;
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
     box-shadow: 0 0 20px var(--main-color);
     text-align: center;
 }
@@ -214,17 +291,28 @@
     padding: 0 4px;
 }
 
+.gridItem {
+    display: flex;
+}
+
 .gridCard {
+    flex: 1;
+    width: 100%;
     border-radius: 16px;
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
     transition: transform 0.3s, box-shadow 0.3s;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     position: relative;
     min-height: 260px;
+}
+
+.gridCard:hover {
+    background-image: radial-gradient(circle 260px at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--main-color) 22%, transparent),
+            transparent 68%);
 }
 
 .gridCard>h3,
@@ -269,6 +357,22 @@
     inset: 0;
     z-index: 0;
     overflow: hidden;
+    background-color: var(--second-bg-color);
+    background-image: linear-gradient(100deg,
+            transparent 20%,
+            color-mix(in srgb, var(--main-color) 16%, transparent) 50%,
+            transparent 80%);
+    background-size: 200% 100%;
+    animation: imageShimmer 1.4s linear infinite;
+}
+
+.gridImageContainer:has(.projectImage[data-loaded='true']) {
+    animation: none;
+    background-image: none;
+}
+
+.gridCard:hover .projectImage {
+    transform: scale(1.08);
 }
 
 .gridImageContainer::after {
@@ -282,6 +386,214 @@
 .gridCard:hover {
     transform: translateY(-8px);
     box-shadow: 0 0 28px var(--main-color);
+}
+
+/* ===========================
+   Project Details Modal
+=========================== */
+.modalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.modal {
+    position: relative;
+    width: min(860px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.65), 0 0 24px var(--main-color);
+    cursor: default;
+}
+
+.modalClose {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 1.7rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.modalClose:hover {
+    background: var(--main-color);
+    color: var(--background);
+    box-shadow: 0 0 14px var(--main-color);
+}
+
+.modalImageWrap {
+    width: 100%;
+    height: clamp(190px, 32vw, 320px);
+    /* Visible so the shared-element zoom can travel out of the modal frame. */
+    overflow: visible;
+    background-color: var(--second-bg-color);
+    background-image: linear-gradient(100deg,
+            transparent 20%,
+            color-mix(in srgb, var(--main-color) 16%, transparent) 50%,
+            transparent 80%);
+    background-size: 200% 100%;
+    animation: imageShimmer 1.4s linear infinite;
+}
+
+.modalImageWrap[data-loaded='true'] {
+    animation: none;
+    background-image: none;
+}
+
+.modalImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.modalImageFallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    color: var(--main-color);
+    opacity: 0.5;
+}
+
+.modalBody {
+    padding: 24px 28px 28px;
+}
+
+.modalCategory {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 3px 10px;
+    border: 1px solid var(--main-color);
+    border-radius: 999px;
+    color: var(--main-color);
+    font-family: monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.modalTitle {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    color: var(--main-color);
+    text-shadow: 0 0 12px rgba(0, 255, 65, 0.25);
+}
+
+.modalDesc {
+    margin: 0 0 14px;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    opacity: 0.92;
+}
+
+.modalDetails p {
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    opacity: 0.85;
+    white-space: pre-line;
+}
+
+.modalStack {
+    margin: 16px 0 18px;
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: var(--main-color);
+}
+
+.modalStack span {
+    margin-right: 8px;
+    color: var(--foreground);
+    opacity: 0.6;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.modalLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.modalLinkPrimary,
+.modalLinkSecondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.25s;
+}
+
+.modalLinkPrimary {
+    background: var(--main-color);
+    color: var(--background);
+}
+
+.modalLinkPrimary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px var(--main-color);
+}
+
+.modalLinkSecondary {
+    border: 1px solid var(--main-color);
+    color: var(--main-color);
+    background: transparent;
+}
+
+.modalLinkSecondary:hover {
+    background: var(--main-color);
+    color: var(--background);
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px var(--main-color);
+}
+
+.modalNoLinks {
+    margin: 16px 0 0;
+    font-family: monospace;
+    font-size: 0.8rem;
+    opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+    .modalBody {
+        padding: 18px;
+    }
+
+    .modalImageWrap {
+        height: clamp(150px, 45vw, 230px);
+    }
 }
 
 /* ===========================

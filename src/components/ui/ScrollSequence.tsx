@@ -3,112 +3,178 @@
 import { useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+// The background sits under dimmed overlays at 40% opacity, so we render the
+// canvas at a reduced internal resolution and cap it at 30 FPS. This keeps
+// scrolling smooth on high-DPI screens while looking identical once scaled up.
+const MAX_RENDER_WIDTH = 1024;
+const FRAME_INTERVAL = 1000 / 24;
+
 interface ScrollSequenceProps {
     images: string[];
 }
 
 export default function ScrollSequence({ images }: ScrollSequenceProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [loadedImages, setLoadedImages] = useState<HTMLImageElement[]>([]);
+    const [loadedImages, setLoadedImages] = useState<(HTMLImageElement | null)[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const currentIndexRef = useRef(0);
+    const lastDrawnFrameRef = useRef(-1);
+    const lastDrawAtRef = useRef(0);
+    const rafRef = useRef<number | null>(null);
 
     const { scrollYProgress } = useScroll();
 
     const currentIndex = useTransform(
         scrollYProgress,
         [0, 1],
-        [0, images.length - 1]
+        [0, Math.max(0, images.length - 1)],
     );
 
-    // Preload images
+    // Preload (and asynchronously decode) every frame up front so scrolling
+    // never has to wait on image decoding.
     useEffect(() => {
+        let cancelled = false;
+
         const loadImages = async () => {
-            setIsLoading(true);
             const promises = images.map((src) => {
-                return new Promise<HTMLImageElement>((resolve, reject) => {
+                return new Promise<HTMLImageElement | null>((resolve) => {
                     const img = new Image();
+                    const finish = () => resolve(img);
+                    img.onload = () => {
+                        if (typeof img.decode === 'function') {
+                            img.decode().then(finish, finish);
+                        } else {
+                            finish();
+                        }
+                    };
+                    img.onerror = () => resolve(null);
                     img.src = src;
-                    img.onload = () => resolve(img);
-                    img.onerror = reject;
                 });
             });
 
-            try {
-                const results = await Promise.all(promises);
-                setLoadedImages(results);
-                setIsLoading(false);
-            } catch (error) {
-                console.error('Failed to load images', error);
-                setIsLoading(false);
-            }
+            const results = await Promise.all(promises);
+            if (cancelled) return;
+            setLoadedImages(results);
+            setIsLoading(false);
         };
 
         loadImages();
+
+        return () => {
+            cancelled = true;
+        };
     }, [images]);
 
-    // Draw frame to canvas
     const renderFrame = useCallback(
         (index: number) => {
+            if (document.hidden) return;
             const canvas = canvasRef.current;
             const ctx = canvas?.getContext('2d');
             if (!canvas || !ctx || loadedImages.length === 0) return;
 
-            const img = loadedImages[Math.round(index)];
+            const frameIndex = Math.min(
+                loadedImages.length - 1,
+                Math.max(0, Math.round(index)),
+            );
+            const img = loadedImages[frameIndex];
             if (!img) return;
 
-            // Handle high DPI displays correctly
-            const dpr = window.devicePixelRatio || 1;
             const viewportWidth = window.innerWidth;
             const viewportHeight = window.innerHeight;
+            const scaleFactor = Math.min(1, MAX_RENDER_WIDTH / viewportWidth);
+            const targetWidth = Math.max(1, Math.round(viewportWidth * scaleFactor));
+            const targetHeight = Math.max(1, Math.round(viewportHeight * scaleFactor));
 
-            canvas.width = viewportWidth * dpr;
-            canvas.height = viewportHeight * dpr;
-            canvas.style.width = `${viewportWidth}px`;
-            canvas.style.height = `${viewportHeight}px`;
+            const sizeChanged =
+                canvas.width !== targetWidth || canvas.height !== targetHeight;
 
-            ctx.scale(dpr, dpr);
-            ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+            if (sizeChanged) {
+                // Resizing the backing store is expensive, so only do it when
+                // the viewport actually changed.
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+            } else if (frameIndex === lastDrawnFrameRef.current) {
+                // Same frame on screen already — nothing to redraw.
+                return;
+            }
 
-            // "Cover" logic — use viewport dimensions (not canvas.width which includes DPR)
-            const scale = Math.max(viewportWidth / img.width, viewportHeight / img.height);
+            lastDrawnFrameRef.current = frameIndex;
 
+            const scale = Math.max(targetWidth / img.width, targetHeight / img.height);
             const drawWidth = img.width * scale;
             const drawHeight = img.height * scale;
+            const offsetX = (targetWidth - drawWidth) / 2;
+            const offsetY = (targetHeight - drawHeight) / 2;
 
-            const offsetX = (viewportWidth - drawWidth) / 2;
-            const offsetY = (viewportHeight - drawHeight) / 2;
-
+            ctx.clearRect(0, 0, targetWidth, targetHeight);
             ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
         },
-        [loadedImages]
+        [loadedImages],
     );
 
-    useEffect(() => {
-        if (!isLoading && loadedImages.length > 0) {
-            renderFrame(0);
-        }
-    }, [isLoading, loadedImages, renderFrame]);
+    const scheduleRender = useCallback(
+        (index: number) => {
+            currentIndexRef.current = index;
+            if (rafRef.current !== null) return;
+
+            const tick = (now: number) => {
+                if (now - lastDrawAtRef.current < FRAME_INTERVAL) {
+                    rafRef.current = requestAnimationFrame(tick);
+                    return;
+                }
+                rafRef.current = null;
+                lastDrawAtRef.current = now;
+                renderFrame(currentIndexRef.current);
+            };
+
+            rafRef.current = requestAnimationFrame(tick);
+        },
+        [renderFrame],
+    );
 
     useMotionValueEvent(currentIndex, 'change', (latest) => {
-        renderFrame(latest);
+        scheduleRender(latest);
     });
 
     useEffect(() => {
-        const handleResize = () => renderFrame(currentIndex.get());
+        if (!isLoading && loadedImages.length > 0) {
+            lastDrawnFrameRef.current = -1;
+            scheduleRender(currentIndex.get());
+        }
+    }, [isLoading, loadedImages, scheduleRender, currentIndex]);
+
+    useEffect(() => {
+        const handleResize = () => {
+            lastDrawnFrameRef.current = -1;
+            lastDrawAtRef.current = -Infinity;
+            scheduleRender(currentIndex.get());
+        };
+        const handleVisibility = () => {
+            if (!document.hidden) {
+                lastDrawnFrameRef.current = -1;
+                lastDrawAtRef.current = -Infinity;
+                scheduleRender(currentIndex.get());
+            }
+        };
         window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, [renderFrame, currentIndex]);
+        document.addEventListener('visibilitychange', handleVisibility);
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
+    }, [scheduleRender, currentIndex]);
+
+    useEffect(() => {
+        return () => {
+            if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        };
+    }, []);
 
     return (
         <div className="fixed inset-0 w-full h-full z-0 bg-[#050505] pointer-events-none">
-            {isLoading && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050505] text-white">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-white border-t-transparent" />
-                </div>
-            )}
             <canvas
                 ref={canvasRef}
-                className="w-full h-full object-cover"
+                className={`w-full h-full object-cover transition-opacity duration-700 ${isLoading ? 'opacity-0' : 'opacity-100'}`}
             />
         </div>
     );

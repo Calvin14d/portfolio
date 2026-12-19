@@ -20,11 +20,21 @@ export default function Particles() {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Read the main theme color from CSS variables
-        const getMainColor = () =>
+        // Read the main theme color from CSS variables once and refresh it when
+        // the theme class changes (avoids getComputedStyle on every frame).
+        const readMainColor = () =>
             getComputedStyle(document.documentElement)
                 .getPropertyValue('--main-color')
                 .trim() || '#00ff41';
+
+        let mainColor = readMainColor();
+        const themeObserver = new MutationObserver(() => {
+            mainColor = readMainColor();
+        });
+        themeObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class', 'style'],
+        });
 
         const resizeCanvas = () => {
             canvas.width = window.innerWidth;
@@ -33,8 +43,10 @@ export default function Particles() {
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        const particleCount = 80;
-        const connectionDistance = 150;
+        const isSmall = window.innerWidth < 768;
+        const particleCount = isSmall ? 36 : 60;
+        const connectionDistance = isSmall ? 110 : 145;
+        const maxDistanceSq = connectionDistance * connectionDistance;
         const particles: Particle[] = [];
 
         for (let i = 0; i < particleCount; i++) {
@@ -47,47 +59,76 @@ export default function Particles() {
             });
         }
 
-        const draw = () => {
-            const mainColor = getMainColor();
+        // Pause the ambient layers while the page is actively scrolling so
+        // the scroll sequence canvas gets the whole frame budget.
+        let lastScrollAt = -Infinity;
+        const markScroll = () => {
+            lastScrollAt = performance.now();
+        };
+        window.addEventListener('scroll', markScroll, { passive: true });
+
+        let animId = 0;
+        let lastFrame = 0;
+        const frameInterval = 1000 / 24; // Ambient dots look fine at 24 FPS.
+
+        const draw = (timestamp: number) => {
+            animId = requestAnimationFrame(draw);
+
+            if (document.hidden) return;
+            if (timestamp - lastFrame < frameInterval) return;
+            if (timestamp - lastScrollAt < 140) return;
+            lastFrame = timestamp;
+
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            particles.forEach((p, index) => {
+            // Update positions and batch all dots into a single fill pass.
+            ctx.beginPath();
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
 
                 if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
                 if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
 
-                ctx.beginPath();
+                ctx.moveTo(p.x + p.size, p.y);
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = mainColor;
-                ctx.fill();
+            }
+            ctx.fillStyle = mainColor;
+            ctx.fill();
 
-                for (let j = index + 1; j < particles.length; j++) {
+            ctx.lineWidth = 0.5;
+            ctx.strokeStyle = mainColor;
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                for (let j = i + 1; j < particles.length; j++) {
                     const p2 = particles[j];
                     const dx = p.x - p2.x;
                     const dy = p.y - p2.y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-
-                    if (distance < connectionDistance) {
+                    if (Math.abs(dx) > connectionDistance || Math.abs(dy) > connectionDistance) {
+                        continue;
+                    }
+                    const distSq = dx * dx + dy * dy;
+                    if (distSq < maxDistanceSq) {
+                        const distance = Math.sqrt(distSq);
+                        ctx.globalAlpha = 1 - distance / connectionDistance;
                         ctx.beginPath();
                         ctx.moveTo(p.x, p.y);
                         ctx.lineTo(p2.x, p2.y);
-                        ctx.strokeStyle = `rgba(0, 255, 65, ${1 - distance / connectionDistance})`;
-                        ctx.lineWidth = 0.5;
                         ctx.stroke();
                     }
                 }
-            });
-
-            requestAnimationFrame(draw);
+            }
+            ctx.globalAlpha = 1;
         };
 
-        const animId = requestAnimationFrame(draw);
+        animId = requestAnimationFrame(draw);
 
         return () => {
             cancelAnimationFrame(animId);
             window.removeEventListener('resize', resizeCanvas);
+            window.removeEventListener('scroll', markScroll);
+            themeObserver.disconnect();
         };
     }, []);
 

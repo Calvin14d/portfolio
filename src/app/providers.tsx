@@ -1,23 +1,21 @@
 'use client';
 
+import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { ContentProvider } from '@/lib/content';
+import { subscribeScrollActivity } from '@/lib/scrollActivity';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-    // Mount handling to avoid hydration mismatch
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    if (!mounted) {
-        return <>{children}</>;
-    }
+    // Keep the global scroll-activity flag active on every route so CSS can
+    // pause ambient animations while the user is scrolling.
+    useEffect(() => subscribeScrollActivity(() => {}), []);
 
     return (
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-            {children}
+            <MotionConfig reducedMotion="user">
+                <ContentProvider>{children}</ContentProvider>
+            </MotionConfig>
         </ThemeProvider>
     );
 }
