@@ -142,7 +142,10 @@ export default function Skills() {
                 const h = el?.offsetHeight ?? 40;
                 const laneY = height * (0.2 + 0.6 * ((i * 0.618) % 1));
                 const old = previous[i];
-                if (old) return { ...old, w, h, laneY };
+                if (old) {
+                    // Fill in fields missing from bodies created by an earlier version (e.g. during hot reload).
+                    return { ...old, w, h, laneY, hits: old.hits ?? 0, contacts: old.contacts ?? new Set<Body>() };
+                }
                 const speed = MIN_SPEED + ((i * 37) % 100) / 100 * (MAX_SPEED - MIN_SPEED);
                 return {
                     x: width * ((i + 0.5) / Math.max(count, 1)),
