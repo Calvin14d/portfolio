@@ -6,22 +6,16 @@ import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
 
-/** Angular speed of the orbiting skills, in radians per second. */
-const ORBIT_SPEED = 0.35;
+/** Horizontal speed range of the skill pills, in px per second. */
+const MIN_SPEED = 60;
+const MAX_SPEED = 130;
+/** How strongly pills drift back toward their home height, so they stay in a band. */
+const LANE_PULL = 1.2;
+const LANE_DAMPING = 0.96;
+const EDGE_PAD = 6;
 /** Rotation speed of the binary globe, in radians per second. */
 const GLOBE_SPEED = 0.12;
 const FALLBACK_COLOR = '#64ffda';
-
-interface OrbitItem {
-    key: string;
-    name: string;
-    iconUrl: string;
-    /** Proficiency 0–100. Undefined for skills that only come from a certificate. */
-    level?: number;
-    ring: 0 | 1;
-    phase: number;
-    direction: 1 | -1;
-}
 
 /** Draws a rotating sphere made of alternating 1s and 0s on the canvas. */
 function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, color: string) {
@@ -64,25 +58,44 @@ function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number,
     ctx.globalAlpha = 1;
 }
 
+interface SkillItem {
+    key: string;
+    name: string;
+    iconUrl: string;
+    /** Proficiency 0–100. Undefined for skills that only come from a certificate. */
+    level?: number;
+}
+
+/** Physics state of one pill, in px relative to the stage. */
+interface Body {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    w: number;
+    h: number;
+    laneY: number;
+}
+
 export default function Skills() {
     const { skills, certificates } = useContent();
     const reduceMotion = useReducedMotion();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
     const elRefs = useRef<(HTMLDivElement | null)[]>([]);
-    const itemsRef = useRef<OrbitItem[]>([]);
+    const bodiesRef = useRef<Body[]>([]);
 
     // Skills from the Skills collection, then any skill earned from a visible certificate
     // that isn't already listed (matched case-insensitively).
-    const items = useMemo<OrbitItem[]>(() => {
+    const items = useMemo<SkillItem[]>(() => {
         const seen = new Set<string>();
-        const entries: Array<Pick<OrbitItem, 'name' | 'iconUrl' | 'level'>> = [];
+        const result: SkillItem[] = [];
 
         for (const skill of sortByOrder(skills.filter((item) => item.visible))) {
             const key = skill.name.trim().toLowerCase();
             if (!key || seen.has(key)) continue;
             seen.add(key);
-            entries.push({ name: skill.name, iconUrl: skill.iconUrl, level: skill.level });
+            result.push({ key, name: skill.name, iconUrl: skill.iconUrl, level: skill.level });
         }
 
         for (const cert of sortByOrder(certificates.filter((item) => item.visible))) {
@@ -90,24 +103,11 @@ export default function Skills() {
                 const key = name.trim().toLowerCase();
                 if (!key || seen.has(key)) continue;
                 seen.add(key);
-                entries.push({ name: name.trim(), iconUrl: '' });
+                result.push({ key, name: name.trim(), iconUrl: '' });
             }
         }
-
-        const count = Math.max(entries.length, 1);
-        return entries.map((entry, index) => ({
-            ...entry,
-            key: entry.name.toLowerCase(),
-            // Alternate between an inner and an outer orbit so pills don't pile up.
-            ring: (index % 2) as 0 | 1,
-            phase: (index / count) * Math.PI * 2 + (index % 2) * 0.5,
-            direction: index % 4 < 2 ? 1 : -1,
-        }));
+        return result;
     }, [skills, certificates]);
-
-    useEffect(() => {
-        itemsRef.current = items;
-    }, [items]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -122,56 +122,155 @@ export default function Skills() {
         let width = 0;
         let height = 0;
 
+        // Build bodies on first run, and keep them in place when only the size changes.
+        const measureBodies = () => {
+            const count = items.length;
+            const previous = bodiesRef.current;
+            bodiesRef.current = items.map((_, i) => {
+                const el = elRefs.current[i];
+                const w = el?.offsetWidth ?? 100;
+                const h = el?.offsetHeight ?? 40;
+                const laneY = height * (0.2 + 0.6 * ((i * 0.618) % 1));
+                const old = previous[i];
+                if (old) return { ...old, w, h, laneY };
+                const speed = MIN_SPEED + ((i * 37) % 100) / 100 * (MAX_SPEED - MIN_SPEED);
+                return {
+                    x: width * ((i + 0.5) / Math.max(count, 1)),
+                    y: laneY,
+                    vx: i % 2 === 0 ? speed : -speed,
+                    vy: 0,
+                    w,
+                    h,
+                    laneY,
+                };
+            });
+        };
+
         const resize = () => {
             const rect = stage.getBoundingClientRect();
+            const prevW = width;
+            const prevH = height;
             width = rect.width;
             height = rect.height;
             canvas.width = Math.round(width * dpr);
             canvas.height = Math.round(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (prevW > 0 && prevH > 0) {
+                for (const b of bodiesRef.current) {
+                    b.x *= width / prevW;
+                    b.y *= height / prevH;
+                }
+            }
+            measureBodies();
         };
         resize();
         const observer = new ResizeObserver(resize);
         observer.observe(stage);
 
-        let elapsed = 0;
-        let frame = 0;
-        let last = performance.now();
-
-        const placeItems = () => {
-            itemsRef.current.forEach((item, index) => {
-                const el = elRefs.current[index];
+        const place = () => {
+            bodiesRef.current.forEach((b, i) => {
+                const el = elRefs.current[i];
                 if (!el) return;
-                const angle = item.phase + elapsed * ORBIT_SPEED * item.direction;
-                const rx = item.ring === 0 ? 38 : 47;
-                const ry = item.ring === 0 ? 30 : 39;
-                const x = 50 + rx * Math.cos(angle);
-                const y = 50 + ry * Math.sin(angle);
-                // sin > 0 means the pill is in front of the globe.
-                const depth = (Math.sin(angle) + 1) / 2;
-                el.style.left = `${x}%`;
-                el.style.top = `${y}%`;
-                el.style.opacity = `${0.35 + 0.65 * depth}`;
-                el.style.zIndex = `${Math.round(depth * 100)}`;
-                el.style.transform = `translate(-50%, -50%) scale(${0.78 + 0.32 * depth})`;
+                el.style.transform = `translate3d(${b.x - b.w / 2}px, ${b.y - b.h / 2}px, 0)`;
+                el.style.zIndex = `${Math.round(b.y)}`;
             });
         };
 
-        const render = (now: number) => {
-            const dt = (now - last) / 1000;
-            last = now;
-            elapsed += dt;
-            drawGlobe(ctx, width, height, elapsed, color);
-            placeItems();
-            frame = requestAnimationFrame(render);
+        const step = (dt: number) => {
+            const bodies = bodiesRef.current;
+
+            for (const b of bodies) {
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                // Gentle spring back toward the home band, so pills stay around the globe's middle.
+                b.vy += (b.laneY - b.y) * LANE_PULL * dt;
+                b.vy *= LANE_DAMPING;
+
+                const minX = b.w / 2 + EDGE_PAD;
+                const maxX = width - b.w / 2 - EDGE_PAD;
+                if (b.x < minX) {
+                    b.x = minX;
+                    b.vx = Math.abs(b.vx);
+                } else if (b.x > maxX) {
+                    b.x = Math.max(minX, maxX);
+                    b.vx = -Math.abs(b.vx);
+                }
+                const minY = b.h / 2 + EDGE_PAD;
+                const maxY = height - b.h / 2 - EDGE_PAD;
+                if (b.y < minY) {
+                    b.y = minY;
+                    b.vy = Math.abs(b.vy);
+                } else if (b.y > maxY) {
+                    b.y = Math.max(minY, maxY);
+                    b.vy = -Math.abs(b.vy);
+                }
+            }
+
+            // Pill-on-pill bounces: resolve the box overlap along the shallower axis and swap velocities.
+            for (let i = 0; i < bodies.length; i++) {
+                for (let j = i + 1; j < bodies.length; j++) {
+                    const a = bodies[i];
+                    const c = bodies[j];
+                    const dx = c.x - a.x;
+                    const dy = c.y - a.y;
+                    const overlapX = (a.w + c.w) / 2 - Math.abs(dx);
+                    const overlapY = (a.h + c.h) / 2 - Math.abs(dy);
+                    if (overlapX <= 0 || overlapY <= 0) continue;
+
+                    if (overlapX < overlapY) {
+                        const approaching = dx >= 0 ? a.vx > c.vx : a.vx < c.vx;
+                        const push = overlapX / 2;
+                        if (dx >= 0) {
+                            a.x -= push;
+                            c.x += push;
+                        } else {
+                            a.x += push;
+                            c.x -= push;
+                        }
+                        if (approaching) {
+                            const t = a.vx;
+                            a.vx = c.vx;
+                            c.vx = t;
+                        }
+                    } else {
+                        const approaching = dy >= 0 ? a.vy > c.vy : a.vy < c.vy;
+                        const push = overlapY / 2;
+                        if (dy >= 0) {
+                            a.y -= push;
+                            c.y += push;
+                        } else {
+                            a.y += push;
+                            c.y -= push;
+                        }
+                        if (approaching) {
+                            const t = a.vy;
+                            a.vy = c.vy;
+                            c.vy = t;
+                        }
+                    }
+                }
+            }
         };
 
         if (reduceMotion) {
             drawGlobe(ctx, width, height, 0, color);
-            placeItems();
-        } else {
-            frame = requestAnimationFrame(render);
+            place();
+            return () => observer.disconnect();
         }
+
+        let elapsed = 0;
+        let frame = 0;
+        let last = performance.now();
+        const render = (now: number) => {
+            const dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+            elapsed += dt;
+            step(dt);
+            drawGlobe(ctx, width, height, elapsed, color);
+            place();
+            frame = requestAnimationFrame(render);
+        };
+        frame = requestAnimationFrame(render);
 
         return () => {
             cancelAnimationFrame(frame);
