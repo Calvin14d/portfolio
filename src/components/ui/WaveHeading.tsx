@@ -92,8 +92,12 @@ export default function WaveHeading({
                         >
                             {letter}
                             {/* Thin outline drawn over the same letter, like the reference's layered title. */}
-                            <span
+                            <motion.span
                                 aria-hidden="true"
+                                initial={reduceMotion ? false : { clipPath: 'inset(0 100% 0 0)' }}
+                                whileInView={reduceMotion ? undefined : { clipPath: 'inset(0 0% 0 0)' }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.6, delay: 0.3 + i * 0.07, ease: 'easeOut' }}
                                 style={{
                                     position: 'absolute',
                                     inset: 0,
@@ -104,7 +108,7 @@ export default function WaveHeading({
                                 }}
                             >
                                 {letter}
-                            </span>
+                            </motion.span>
                         </motion.span>
                     </motion.span>
                 ))}
