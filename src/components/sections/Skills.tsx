@@ -8,8 +8,8 @@ import { sortByOrder } from '@/lib/normalize';
 import { isLand } from '@/lib/worldMask';
 
 /** Speed range of the skill pills, in px per second. */
-const MIN_SPEED = 18;
-const MAX_SPEED = 40;
+const MIN_SPEED = 35;
+const MAX_SPEED = 70;
 const EDGE_PAD = 6;
 /** Vertical speed as a multiple of horizontal speed. Higher means more up-and-down travel and more collisions. */
 const VERTICAL_RATIO = 1.6;
