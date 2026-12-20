@@ -7,13 +7,12 @@ import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
 import { isLand } from '@/lib/worldMask';
 
-/** Horizontal speed range of the skill pills, in px per second. */
+/** Speed range of the skill pills, in px per second. */
 const MIN_SPEED = 18;
 const MAX_SPEED = 40;
-/** How strongly pills drift back toward their home height, so they stay in a band. */
-const LANE_PULL = 1.2;
-const LANE_DAMPING = 0.96;
 const EDGE_PAD = 6;
+/** Vertical speed as a fraction of horizontal speed. */
+const VERTICAL_RATIO = 0.8;
 /** Number of skills on the globe at once. */
 const VISIBLE_COUNT = 5;
 /** A pill that has bounced off other pills this many times is swapped for a skill not shown yet. */
@@ -82,7 +81,6 @@ interface Body {
     vy: number;
     w: number;
     h: number;
-    laneY: number;
     /** Number of new pill-on-pill collisions since the last swap. */
     hits: number;
     /** Pills this one is currently overlapping (so one contact counts once). */
@@ -194,7 +192,6 @@ export default function Skills() {
                 const el = elRefs.current[i];
                 const w = el?.offsetWidth ?? 100;
                 const h = el?.offsetHeight ?? 40;
-                const laneY = height * (0.2 + 0.6 * ((i * 0.618) % 1));
                 const old = previous[i];
                 if (old) {
                     // Fill in fields missing from bodies created by an earlier version (e.g. during hot reload).
@@ -202,7 +199,6 @@ export default function Skills() {
                         ...old,
                         w,
                         h,
-                        laneY,
                         hits: old.hits ?? 0,
                         contacts: old.contacts ?? new Set<Body>(),
                         remeasure: old.remeasure ?? 0,
@@ -211,13 +207,12 @@ export default function Skills() {
                 const speed = MIN_SPEED + (((i * 37) % 100) / 100) * (MAX_SPEED - MIN_SPEED);
                 return {
                     x: width * ((i + 0.5) / Math.max(count, 1)),
-                    y: laneY,
+                    y: height * (0.2 + 0.6 * ((i * 0.618) % 1)),
                     vx: i % 2 === 0 ? speed : -speed,
-                    vy: 0,
+                    vy: (i % 3 === 0 ? -1 : 1) * speed * VERTICAL_RATIO,
                     w,
                     h,
-                    laneY,
-                    hits: 0,
+                                    hits: 0,
                     contacts: new Set<Body>(),
                     remeasure: 0,
                 };
@@ -271,9 +266,6 @@ export default function Skills() {
             for (const b of bodies) {
                 b.x += b.vx * dt;
                 b.y += b.vy * dt;
-                // Gentle spring back toward the home band, so pills stay around the globe's middle.
-                b.vy += (b.laneY - b.y) * LANE_PULL * dt;
-                b.vy *= LANE_DAMPING;
 
                 const minX = b.w / 2 + EDGE_PAD;
                 const maxX = width - b.w / 2 - EDGE_PAD;
