@@ -146,3 +146,24 @@
     font-family: var(--font-mono, monospace);
     opacity: 0.9;
 }
+
+.skill {
+    animation: chipIn 0.45s ease both;
+}
+
+@keyframes chipIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.92);
+    }
+    to {
+        opacity: 0.9;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skill {
+        animation: none;
+    }
+}

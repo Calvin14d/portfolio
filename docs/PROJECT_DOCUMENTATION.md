@@ -145,7 +145,7 @@ Scroll-driven background:
 
 `src/components/sections/Certificates.tsx`
 - Renders the “Certificates” section from Firestore via `useContent()` (falls back to `defaultCertificates`).
-- Each glass card shows the badge image, title, issuer, issue date, the skills earned (chips from the `skills` list), and a “Verify on Credly” link to the badge URL.
+- Each glass card shows the badge image, title, issuer, issue date, the skills earned (chips from the `skills` list; if a certificate has more than 4, four are shown and one chip swaps for the next skill every 2.5 seconds), and a “Verify on Credly” link to the badge URL.
 - Cards reveal with a staggered scroll animation and lift on hover; hidden certificates are skipped.
 - Styling is handled by `src/components/sections/Certificates.module.css`.
 
