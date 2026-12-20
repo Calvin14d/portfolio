@@ -90,6 +90,17 @@ html[data-scrolling='true'] [data-navbar] {
   animation: textShimmer 8s linear infinite;
 }
 
+/* Title hover effect: letters start outlined and a gradient fill grows out of each letter's centre */
+.hover-fill .letter-fill {
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path 0.6s ease;
+  transition-delay: var(--fill-delay);
+}
+
+.hover-fill:hover .letter-fill {
+  clip-path: circle(75% at 50% 50%);
+}
+
 /* Shine sweep on primary buttons/links */
 .btn-shine {
   position: relative;
