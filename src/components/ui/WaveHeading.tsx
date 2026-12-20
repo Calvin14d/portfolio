@@ -49,17 +49,23 @@ export default function WaveHeading({
             <Tag
                 className={`pressure-title${className ? ` ${className}` : ''}`}
                 aria-label={text}
-                style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}
+                style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    alignItems: 'baseline',
+                    perspective: 700,
+                }}
             >
                 {letters.map((letter, i) => (
                     <motion.span
                         key={`${i}-${letter}`}
                         aria-hidden="true"
                         style={{ position: 'relative', display: 'inline-block', whiteSpace: 'pre' }}
-                        initial={reduceMotion ? false : { opacity: 0, y: -24 }}
-                        whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                        initial={reduceMotion ? false : { opacity: 0, rotateX: -95, y: 18, filter: 'blur(10px)' }}
+                        whileInView={reduceMotion ? undefined : { opacity: 1, rotateX: 0, y: 0, filter: 'blur(0px)' }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: EASE_OUT_EXPO }}
+                        transition={{ duration: 0.7, delay: 0.1 + i * 0.07, ease: EASE_OUT_EXPO }}
                     >
                         <motion.span
                             style={{
