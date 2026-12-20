@@ -130,6 +130,9 @@ Notes:
 | **Site Content → About** | About card headings, typing lines, status text, flip-side heading and contact links | `siteContent/main` |
 | **Site Content → Contact** | Contact heading/description, address, phone, email, social icons | `siteContent/main` |
 | **Site Content → Navbar, Headings & Footer** | Navbar brand, links, CTA label, section headings, footer text | `siteContent/main` |
+| **Site Content → Website colours** | Main and gradient colours for the dark and light themes (`display.themeColors`) | `siteContent/main` |
+| **Site Content → Skills globe** | Min/max speed, vertical ratio, skills on the globe, bounces before a swap (`display.skillsGlobe`) | `siteContent/main` |
+| **Site Content → Certificate skill chips** | Chips per card and seconds between swaps (`display.certificateChips`) | `siteContent/main` |
 | **Skills** | Orbiting skill pills around the binary globe in the “My Skills” section (name, icon URL, proficiency level, visibility, order) | `skills/{id}` |
 | **Certificates** | Cards in the “Certificates” section (title, issuer, issue date, skills earned, Credly badge URL, badge image, visibility, order) | `certificates/{id}` |
 | **Top Projects** | Cards in the 3D carousel: title, short description, full details, stack, GitHub/live URLs, image URL, category, visibility, order | `projects/{id}` (`category: "top"`) |

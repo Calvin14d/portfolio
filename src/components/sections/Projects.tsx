@@ -10,7 +10,6 @@ import Reveal from '@/components/ui/Reveal';
 import { useSpotlight } from '@/lib/useSpotlight';
 import { triggerRipple } from '@/lib/ripple';
 import { EASE_OUT_EXPO } from '@/lib/motion';
-import WaveHeading from '@/components/ui/WaveHeading';
 
 import type { Project } from '@/lib/types';
 
@@ -217,23 +216,40 @@ export default function Projects() {
 
     return (
         <section className={styles.container}>
-            <div className={styles.header}>
-                <motion.span
+            <div className="text-center mb-16">
+                <motion.p
                     initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                     whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
-                    className={styles.terminalHint}
+                    className="font-mono text-base md:text-lg text-[var(--main-color)] opacity-75 tracking-[0.2em] mb-4"
                 >
                     $ projects --top
-                </motion.span>
-                <WaveHeading text={site.headings.projectsTitle} />
+                </motion.p>
+                {(() => {
+                    const title = site.headings.projectsTitle.trim();
+                    const cut = title.lastIndexOf(' ');
+                    const prefix = cut > 0 ? title.slice(0, cut) : '';
+                    const highlight = cut > 0 ? title.slice(cut + 1) : title;
+                    return (
+                        <motion.h2
+                            initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+                            whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
+                            className="text-6xl font-bold text-center"
+                        >
+                            {prefix && <>{prefix}{' '}</>}
+                            <span className="text-shimmer">{highlight}</span>
+                        </motion.h2>
+                    );
+                })()}
                 <motion.div
                     initial={reduceMotion ? false : { scaleX: 0 }}
                     whileInView={reduceMotion ? undefined : { scaleX: 1 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
-                    className={styles.headingLine}
+                    className="h-[3px] w-40 mx-auto mt-5 rounded-full bg-[var(--main-color)] shadow-[0_0_12px_var(--main-color)] origin-left"
                 />
                 <p className={styles.dragHint}>
                     <i className='bx bx-hand-left'></i> Drag or swipe to spin

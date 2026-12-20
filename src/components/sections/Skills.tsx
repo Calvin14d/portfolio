@@ -5,25 +5,15 @@ import { useReducedMotion } from 'framer-motion';
 import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
-import { isLand } from '@/lib/worldMask';
 
-/** Speed range of the skill pills, in px per second. */
-const MIN_SPEED = 35;
-const MAX_SPEED = 70;
 const EDGE_PAD = 6;
-/** Vertical speed as a multiple of horizontal speed. Higher means more up-and-down travel and more collisions. */
-const VERTICAL_RATIO = 1.6;
-/** Number of skills on the globe at once. */
-const VISIBLE_COUNT = 5;
-/** A pill that has bounced off other pills this many times is swapped for a skill not shown yet. */
-const REPLACE_AFTER_HITS = 3;
 /** Degrees between dots on the globe. */
 const DOT_STEP = 3;
 /** Rotation speed of the binary globe, in radians per second. */
 const GLOBE_SPEED = 0.12;
 const FALLBACK_COLOR = '#64ffda';
 
-/** Draws a rotating globe where only land is filled with alternating 1s and 0s. */
+/** Draws a rotating sphere of alternating 1s and 0s. */
 function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, color: string) {
     ctx.clearRect(0, 0, width, height);
     const radius = Math.min(width, height) * 0.36;
@@ -48,8 +38,6 @@ function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number,
             const x = cosLat * Math.sin(angle);
             const z = cosLat * Math.cos(angle);
             if (z < -0.05) continue; // back side of the globe is hidden
-            const lonDeg = (((angle * 180) / Math.PI + 180) % 360 + 360) % 360 - 180;
-            if (!isLand(lat, lonDeg)) continue;
             ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, z);
             const digit = (row + k) % 2 === 0 ? '1' : '0';
             ctx.fillText(digit, cx + x * radius, cy - y * radius);
@@ -94,11 +82,13 @@ interface Rotation {
     source: SkillItem[];
     slots: SkillItem[];
     presented: string[];
+    /** Number of skills on screen when this rotation started. */
+    count: number;
 }
 
-function startRotation(source: SkillItem[]): Rotation {
-    const slots = source.slice(0, VISIBLE_COUNT);
-    return { source, slots, presented: slots.map((item) => item.key) };
+function startRotation(source: SkillItem[], count: number): Rotation {
+    const slots = source.slice(0, count);
+    return { source, slots, presented: slots.map((item) => item.key), count };
 }
 
 /** Swaps one slot for a skill that has not been presented yet (starting a new round when all have). */
@@ -123,7 +113,14 @@ function replaceSlot(prev: Rotation, slotIndex: number): Rotation {
 
 
 export default function Skills() {
-    const { skills, certificates } = useContent();
+    const { skills, certificates, site } = useContent();
+    const cfg = site.display.skillsGlobe;
+    // Settings from /admin, clamped to sensible values.
+    const minSpeed = Math.max(1, cfg.minSpeed);
+    const maxSpeed = Math.max(minSpeed, cfg.maxSpeed);
+    const verticalRatio = Math.max(0.1, cfg.verticalRatio);
+    const visibleCount = Math.max(1, Math.round(cfg.visibleCount));
+    const replaceAfterHits = Math.max(1, Math.round(cfg.collisionsBeforeSwap));
     const reduceMotion = useReducedMotion();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
@@ -155,10 +152,10 @@ export default function Skills() {
     }, [skills, certificates]);
 
     // Restart the rotation whenever the source skills change (adjusting state during render).
-    const [rotation, setRotation] = useState<Rotation>(() => startRotation(items));
+    const [rotation, setRotation] = useState<Rotation>(() => startRotation(items, visibleCount));
     let current = rotation;
-    if (rotation.source !== items) {
-        current = startRotation(items);
+    if (rotation.source !== items || rotation.count !== visibleCount) {
+        current = startRotation(items, visibleCount);
         setRotation(current);
     }
     const slots = current.slots;
@@ -191,12 +188,12 @@ export default function Skills() {
             const count = slotsRef.current.length;
             if (bodiesRef.current.length !== count) {
                 bodiesRef.current = Array.from({ length: count }, (_, i) => {
-                    const speed = MIN_SPEED + (((i * 37) % 100) / 100) * (MAX_SPEED - MIN_SPEED);
+                    const speed = minSpeed + (((i * 37) % 100) / 100) * (maxSpeed - minSpeed);
                     return {
                         x: width * ((i + 0.5) / Math.max(count, 1)),
                         y: height * (0.2 + 0.6 * ((i * 0.618) % 1)),
                         vx: i % 2 === 0 ? speed : -speed,
-                        vy: (i % 3 === 0 ? -1 : 1) * speed * VERTICAL_RATIO,
+                        vy: (i % 3 === 0 ? -1 : 1) * speed * verticalRatio,
                         w: 100,
                         h: 40,
                         hits: 0,
@@ -337,7 +334,7 @@ export default function Skills() {
 
             // After enough collisions, a pill is swapped for a skill that hasn't been shown yet.
             bodies.forEach((b, i) => {
-                if (b.hits < REPLACE_AFTER_HITS) return;
+                if (b.hits < replaceAfterHits) return;
                 b.hits = 0;
                 b.contacts.forEach((other) => other.contacts.delete(b));
                 b.contacts.clear();
@@ -370,7 +367,7 @@ export default function Skills() {
             cancelAnimationFrame(frame);
             observer.disconnect();
         };
-    }, [reduceMotion, slotCount]);
+    }, [reduceMotion, slotCount, minSpeed, maxSpeed, verticalRatio, replaceAfterHits]);
 
     if (slots.length === 0) {
         return <p className="text-lg opacity-70 font-mono">No skills to display yet.</p>;

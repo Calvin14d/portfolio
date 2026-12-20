@@ -138,7 +138,7 @@ Scroll-driven background:
 #### Sections
 
 `src/components/sections/Skills.tsx`
-- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe where only land is drawn, using alternating `1` and `0` characters on a canvas. The land shape comes from `src/lib/worldMask.ts`, a 1° land mask generated from Natural Earth 110m coastlines.
+- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating sphere of alternating `1` and `0` characters on a canvas. The world-map land mask (`src/lib/worldMask.ts`) was removed at the user's request.
 - Each skill is a glass pill (icon, name, percentage, mini progress bar) that drifts slowly across the globe in any direction (sideways and up or down; vertical speed is 1.6× the sideways speed, see `VERTICAL_RATIO`), bounces off the edges, and bounces off other pills. Only 5 skills (`VISIBLE_COUNT`) are on the globe at a time. After a pill has collided with other pills 3 times (`REPLACE_AFTER_HITS`), it is swapped for a skill that hasn't been shown yet in the current round; when every skill has been shown, a new round starts. Certificate-earned skills (from each certificate's `skills` list) are added too, shown as “Certified” pills with no bar.
 - Skills carry a `level` (0–100); hidden skills are skipped. Reduced motion draws a static globe.
 - Styling is handled by `src/components/sections/Skills.module.css`.
@@ -154,7 +154,8 @@ Scroll-driven background:
 - Uses requestAnimationFrame for continuous animation and momentum after dragging.
 - Computes the carousel radius dynamically from the actual number of top projects and viewport breakpoint: `r = (cardWidth / 2 + gap) / sin(π / N)`, clamped safely for 1–2 projects; cards are positioned with `rotateY(angle) translateZ(radius)`.
 - Headings for both project sections come from `siteContent/main` (`headings`).
-- The “TOP PROJECTS” title uses `src/components/ui/WaveHeading.tsx`: letters drop in on first view and then rise and fall in turn, like a ripple. It sits in the same glass panel as `PressureScrambleHeading` and is static under reduced motion.
+- The “TOP PROJECTS” heading uses the same style as the Skills and Certificates headings: a `$ projects --top` label, the heading with the last word highlighted, and the green underline.
+- Display settings are edited in `/admin` → Site Content and stored in `siteContent/main` as `display`: “Website colours” (main and gradient colour for the dark and light themes, applied by `ThemeColors.tsx`), “Skills globe” (min/max speed, vertical ratio, skills on screen, bounces before a swap), and “Certificate skill chips” (chips per card, seconds between swaps).
 - Images are resolved from editable `imageUrl` URLs. Clicking **View Project** on any card (carousel or grid) opens `ProjectModal.tsx` with the image, full `details` write-up, stack, and **Live Site** / **GitHub Repo** buttons. Grid cards use a shared-element zoom into the modal; the modal fades/pops in and exits via `AnimatePresence`.
 - Carousel pauses its idle spin on hover, while the details popup is open, when the tab is hidden, and when the carousel is scrolled offscreen (IntersectionObserver); the loop is time-based and throttled to ~30 FPS. Carousel buttons fade in on hover (always visible on touch).
 - Image containers show a shimmer while loading (`:has` stops it once loaded); grid cards reveal with a stagger and have a pointer spotlight; images zoom on hover.

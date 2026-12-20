@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { getFirebase } from '@/lib/firebase';
-import type { NavLink, SiteContent, SocialLink } from '@/lib/types';
+import type { DisplaySettings, NavLink, SiteContent, SocialLink } from '@/lib/types';
 import { firestoreErrorMessage } from './utils';
 import ImageUrlField from './ImageUrlField';
 import styles from './admin.module.css';
@@ -243,6 +243,12 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
         setDraft((d) => ({ ...d, navbar: { ...d.navbar, ...patch } }));
     const setHeadings = (patch: Partial<SiteContent['headings']>) =>
         setDraft((d) => ({ ...d, headings: { ...d.headings, ...patch } }));
+    const setTheme = (patch: Partial<DisplaySettings['themeColors']>) =>
+        setDraft((d) => ({ ...d, display: { ...d.display, themeColors: { ...d.display.themeColors, ...patch } } }));
+    const setGlobe = (patch: Partial<DisplaySettings['skillsGlobe']>) =>
+        setDraft((d) => ({ ...d, display: { ...d.display, skillsGlobe: { ...d.display.skillsGlobe, ...patch } } }));
+    const setChips = (patch: Partial<DisplaySettings['certificateChips']>) =>
+        setDraft((d) => ({ ...d, display: { ...d.display, certificateChips: { ...d.display.certificateChips, ...patch } } }));
 
     const handleReset = () => {
         setDraft(content);
@@ -629,6 +635,150 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
                                 onChange={(e) => setHeadings({ otherProjectsDescription: e.target.value })}
                             />
                         </label>
+                    </div>
+
+                    <div className={styles.card}>
+                        <h2 className={styles.sectionTitle}>Website colours</h2>
+                        <p className={styles.hint}>
+                            The main colour and the gradient colour for each theme. The site’s dark and light toggle uses its own pair.
+                        </p>
+                        <div className={styles.grid2}>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Dark theme: main colour</span>
+                                <input
+                                    className={styles.input}
+                                    type="color"
+                                    value={draft.display.themeColors.darkMain}
+                                    onChange={(e) => setTheme({ darkMain: e.target.value })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Dark theme: gradient colour</span>
+                                <input
+                                    className={styles.input}
+                                    type="color"
+                                    value={draft.display.themeColors.darkSecond}
+                                    onChange={(e) => setTheme({ darkSecond: e.target.value })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Light theme: main colour</span>
+                                <input
+                                    className={styles.input}
+                                    type="color"
+                                    value={draft.display.themeColors.lightMain}
+                                    onChange={(e) => setTheme({ lightMain: e.target.value })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Light theme: gradient colour</span>
+                                <input
+                                    className={styles.input}
+                                    type="color"
+                                    value={draft.display.themeColors.lightSecond}
+                                    onChange={(e) => setTheme({ lightSecond: e.target.value })}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className={styles.card}>
+                        <h2 className={styles.sectionTitle}>Skills globe</h2>
+                        <p className={styles.hint}>
+                            Skills are added and edited in the Skills tab. These control how they move on the globe.
+                        </p>
+                        <div className={styles.grid2}>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Slowest speed (px/s)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={1}
+                                    max={200}
+                                    step={1}
+                                    value={draft.display.skillsGlobe.minSpeed}
+                                    onChange={(e) => setGlobe({ minSpeed: Number(e.target.value) || 0 })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Fastest speed (px/s)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={1}
+                                    max={200}
+                                    step={1}
+                                    value={draft.display.skillsGlobe.maxSpeed}
+                                    onChange={(e) => setGlobe({ maxSpeed: Number(e.target.value) || 0 })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Vertical speed ratio (0.1–4)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={0.1}
+                                    max={4}
+                                    step={0.1}
+                                    value={draft.display.skillsGlobe.verticalRatio}
+                                    onChange={(e) => setGlobe({ verticalRatio: Number(e.target.value) || 0 })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Skills on the globe at once (1–12)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={1}
+                                    max={12}
+                                    step={1}
+                                    value={draft.display.skillsGlobe.visibleCount}
+                                    onChange={(e) => setGlobe({ visibleCount: Number(e.target.value) || 1 })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Bounces before a skill is swapped (1–10)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={1}
+                                    max={10}
+                                    step={1}
+                                    value={draft.display.skillsGlobe.collisionsBeforeSwap}
+                                    onChange={(e) => setGlobe({ collisionsBeforeSwap: Number(e.target.value) || 1 })}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className={styles.card}>
+                        <h2 className={styles.sectionTitle}>Certificate skill chips</h2>
+                        <div className={styles.grid2}>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Chips shown per certificate (1–10)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={1}
+                                    max={10}
+                                    step={1}
+                                    value={draft.display.certificateChips.perCard}
+                                    onChange={(e) => setChips({ perCard: Number(e.target.value) || 1 })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Seconds between chip swaps (0.5–30)</span>
+                                <input
+                                    className={styles.input}
+                                    type="number"
+                                    min={0.5}
+                                    max={30}
+                                    step={0.5}
+                                    value={draft.display.certificateChips.intervalSeconds}
+                                    onChange={(e) => setChips({ intervalSeconds: Number(e.target.value) || 0.5 })}
+                                />
+                            </label>
+                        </div>
                     </div>
 
                     <div className={styles.card}>

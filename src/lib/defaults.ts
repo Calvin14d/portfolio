@@ -1,4 +1,4 @@
-import type { Certificate, Project, SiteContent, Skill } from './types';
+import type { Certificate, DisplaySettings, Project, SiteContent, Skill } from './types';
 
 const isProd = process.env.NODE_ENV === 'production';
 const base = isProd ? '/portfolio' : '';
@@ -11,6 +11,26 @@ const base = isProd ? '/portfolio' : '';
  *  - as a fallback if Firebase is unreachable or not configured,
  *  - and as the source for the "Seed defaults" action in the admin panel.
  */
+export const defaultDisplay: DisplaySettings = {
+    skillsGlobe: {
+        minSpeed: 25,
+        maxSpeed: 50,
+        verticalRatio: 1.6,
+        visibleCount: 5,
+        collisionsBeforeSwap: 3,
+    },
+    certificateChips: {
+        perCard: 4,
+        intervalSeconds: 2.5,
+    },
+    themeColors: {
+        darkMain: '#00ff41',
+        darkSecond: '#ffed00',
+        lightMain: '#008f24',
+        lightSecond: '#b8ac00',
+    },
+};
+
 export const defaultSiteContent: SiteContent = {
     navbar: {
         brand: 'Code Monarch',
@@ -89,6 +109,7 @@ export const defaultSiteContent: SiteContent = {
         otherProjectsDescription:
             'Additional experimental and support tools developed alongside major projects.',
     },
+    display: defaultDisplay,
     footerText: '© 2026 CODE MONARCH. All rights reserved.',
 };
 
