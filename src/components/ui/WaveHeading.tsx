@@ -5,28 +5,46 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { EASE_OUT_EXPO } from '@/lib/motion';
 
 interface WaveHeadingProps {
-    /** Text to show. Each letter flips in and fills on hover. */
+    /** Text to show. Each letter is a 3D extruded glyph. */
     text: string;
     /** Heading tag to render. */
     as?: 'h1' | 'h2' | 'h3';
     /** Extra class names applied to the heading element. */
     className?: string;
+    /** Number of stacked layers that make up each letter's depth. */
+    layers?: number;
+    /** Total extrusion depth in px. */
+    depth?: number;
 }
 
 /**
- * Section heading in the same glass panel as PressureScrambleHeading, where each
- * letter rises and falls in turn, like a ripple moving across the word. The letters
- * drop in on first view. Honours `prefers-reduced-motion` by rendering static text.
+ * Section heading built from CSS 3D glyphs: each letter is a stack of layers pushed back
+ * in Z (dark to light, giving the extrusion), with a chrome-gradient face on top. Letters
+ * unfold in on first view, bob gently, and the whole word tilts toward the pointer.
+ * Under `prefers-reduced-motion` it renders flat and still, with the same depth.
  */
-export default function WaveHeading({
-    text,
-    as = 'h1',
-    className = '',
-}: WaveHeadingProps) {
+export default function WaveHeading({ text, as = 'h1', className = '', layers = 14, depth = 40 }: WaveHeadingProps) {
     const reduceMotion = useReducedMotion();
     const rootRef = useRef<HTMLDivElement>(null);
+    const tiltRef = useRef<HTMLDivElement>(null);
     const Tag = as;
     const letters = Array.from(text);
+    const step = depth / Math.max(layers - 1, 1);
+
+    const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+        if (reduceMotion || event.pointerType === 'touch' || !tiltRef.current) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        const y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+        tiltRef.current.style.setProperty('--tilt-x', `${(-y * 10).toFixed(2)}deg`);
+        tiltRef.current.style.setProperty('--tilt-y', `${(x * 14).toFixed(2)}deg`);
+    };
+
+    const handlePointerLeave = () => {
+        if (!tiltRef.current) return;
+        tiltRef.current.style.setProperty('--tilt-x', '0deg');
+        tiltRef.current.style.setProperty('--tilt-y', '0deg');
+    };
 
     return (
         <motion.div
@@ -37,82 +55,71 @@ export default function WaveHeading({
             viewport={{ once: true, amount: 0.35 }}
             transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
         >
-            <Tag
-                className={`pressure-title${className ? ` ${className}` : ''}${reduceMotion ? '' : ' hover-fill'}`}
-                aria-label={text}
-                style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    alignItems: 'baseline',
-                    perspective: 700,
-                }}
+            <div
+                ref={tiltRef}
+                className="title3d-tilt"
+                onPointerMove={handlePointerMove}
+                onPointerLeave={handlePointerLeave}
             >
-                {letters.map((letter, i) => (
-                    <motion.span
-                        key={`${i}-${letter}`}
-                        aria-hidden="true"
-                        style={{ position: 'relative', display: 'inline-block', whiteSpace: 'pre' }}
-                        initial={reduceMotion ? false : { opacity: 0, rotateX: -95, y: 18, filter: 'blur(10px)' }}
-                        whileInView={reduceMotion ? undefined : { opacity: 1, rotateX: 0, y: 0, filter: 'blur(0px)' }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.7, delay: 0.1 + i * 0.07, ease: EASE_OUT_EXPO }}
-                    >
+                <Tag
+                    className={`pressure-title title3d${className ? ` ${className}` : ''}`}
+                    aria-label={text}
+                    style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'center',
+                        alignItems: 'baseline',
+                        perspective: 900,
+                    }}
+                >
+                    {letters.map((letter, i) => (
                         <motion.span
-                            style={{
-                                position: 'relative',
-                                display: 'inline-block',
-                                whiteSpace: 'pre',
-                                color: 'transparent',
-                                WebkitTextFillColor: 'transparent',
-                            }}
+                            key={`${i}-${letter}`}
+                            aria-hidden="true"
+                            className="title3d-letter"
+                            style={{ display: 'inline-block', position: 'relative', whiteSpace: 'pre' }}
+                            initial={reduceMotion ? false : { opacity: 0, rotateX: -88, y: 60 }}
+                            whileInView={reduceMotion ? undefined : { opacity: 1, rotateX: 0, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.9, delay: 0.3 + i * 0.07, ease: [0.2, 0.9, 0.25, 1.15] }}
                         >
-                            {letter}
-                            {/* Gradient fill, revealed on hover by a circular clip-path (see .letter-fill in globals.css). */}
                             <span
-                                aria-hidden="true"
-                                className="letter-fill"
-                                style={
-                                    {
-                                        position: 'absolute',
-                                        inset: 0,
-                                        background:
-                                            'linear-gradient(100deg, var(--main-color) 0%, var(--gradient-second) 50%, var(--main-color) 100%)',
-                                        backgroundSize: '300% 100%',
-                                        backgroundClip: 'text',
-                                        WebkitBackgroundClip: 'text',
-                                        color: 'transparent',
-                                        WebkitTextFillColor: 'transparent',
-                                        pointerEvents: 'none',
-                                        '--fill-delay': `${i * 0.05}s`,
-                                        ...(reduceMotion ? { clipPath: 'none' } : {}),
-                                    } as React.CSSProperties
-                                }
-                            >
-                                {letter}
-                            </span>
-                            {/* Thin outline drawn over the same letter, like the reference's layered title. */}
-                            <motion.span
-                                aria-hidden="true"
-                                initial={reduceMotion ? false : { clipPath: 'inset(0 100% 0 0)' }}
-                                whileInView={reduceMotion ? undefined : { clipPath: 'inset(0 0% 0 0)' }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 0.6, delay: 0.3 + i * 0.07, ease: 'easeOut' }}
+                                className={reduceMotion ? undefined : 'title3d-bob'}
                                 style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    color: 'transparent',
-                                    WebkitTextFillColor: 'transparent',
-                                    WebkitTextStroke: '1.5px var(--foreground)',
-                                    pointerEvents: 'none',
+                                    display: 'inline-block',
+                                    transformStyle: 'preserve-3d',
+                                    animationDelay: `${-i * 0.33}s`,
                                 }}
                             >
-                                {letter}
-                            </motion.span>
+                                <span
+                                    className="title3d-stack"
+                                    style={{ position: 'relative', display: 'inline-block', transformStyle: 'preserve-3d' }}
+                                >
+                                    {Array.from({ length: layers - 1 }, (_, k) => {
+                                        const layer = layers - 1 - k; // back layer first
+                                        const mix = 45 - (layer / Math.max(layers - 1, 1)) * 33; // 45% → 12% of the theme colour
+                                        return (
+                                            <span
+                                                key={layer}
+                                                className="title3d-layer"
+                                                style={
+                                                    {
+                                                        '--z': `${-layer * step}px`,
+                                                        color: `color-mix(in srgb, var(--main-color) ${mix.toFixed(1)}%, #000)`,
+                                                    } as React.CSSProperties
+                                                }
+                                            >
+                                                {letter}
+                                            </span>
+                                        );
+                                    })}
+                                    <span className="title3d-face">{letter}</span>
+                                </span>
+                            </span>
                         </motion.span>
-                    </motion.span>
-                ))}
-            </Tag>
+                    ))}
+                </Tag>
+            </div>
         </motion.div>
     );
 }
