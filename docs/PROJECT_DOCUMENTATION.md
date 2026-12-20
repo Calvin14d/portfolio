@@ -101,9 +101,10 @@ Scroll-driven background:
 #### `src/app/admin/` (Admin Panel)
 - `page.tsx`: Auth gate using Firebase `onAuthStateChanged`. Shows a setup notice if Firebase env vars are missing, `Login` when signed out, or `Dashboard` when signed in. Optional `NEXT_PUBLIC_ADMIN_EMAIL` check signs out other accounts.
 - `Login.tsx`: Email/password sign-in form with friendly error messages.
-- `Dashboard.tsx`: Loads `siteContent/main`, `skills`, and `projects` from Firestore. On first run (no `siteContent/main`) shows an “Initialize content” onboarding action that calls `seedDefaults`. Hosts the main tabs and keeps editors mounted so drafts survive tab switches.
+- `Dashboard.tsx`: Loads `siteContent/main`, `skills`, `certificates`, and `projects` from Firestore. On first run (no `siteContent/main`) shows an “Initialize content” onboarding action that calls `seedDefaults`. Hosts the main tabs (Site Content, Skills, Certificates, Top Projects, Other Projects) and keeps editors mounted so drafts survive tab switches.
 - `SiteContentEditor.tsx`: Edits all site-wide text (hero, about, contact, navbar, headings, footer) with sub-tabs and a single Save button writing `siteContent/main`.
-- `SkillsEditor.tsx`: Add/edit/delete/reorder/show-hide skills.
+- `SkillsEditor.tsx`: Add/edit/delete/reorder/show-hide skills, including their `level` (proficiency 0–100).
+- `CertificatesEditor.tsx`: Add/edit/delete/reorder/show-hide certificates (title, issuer, issue date, skills earned as a comma-separated list, Credly badge URL and badge image).
 - `ProjectsEditor.tsx`: Add/edit/delete/reorder/show-hide projects for a given category (`top` or `other`); can move a project between categories.
 - `utils.ts`: shared Firestore error-message helper.
 - `ImageUrlField.tsx`: reusable image input with live preview, URL paste, and **Upload** button that uploads a local image to Cloudinary and fills the URL.
@@ -113,11 +114,11 @@ Scroll-driven background:
 
 #### `src/lib/` (Firebase & Content Layer)
 - `firebase.ts`: Lazily initializes the Firebase app, Auth, and Firestore in the browser from `NEXT_PUBLIC_FIREBASE_*` env vars. Exposes `isFirebaseConfigured` and `getFirebase()`.
-- `types.ts`: TypeScript types for `SiteContent`, `Skill`, `Project`, social/nav links.
+- `types.ts`: TypeScript types for `SiteContent`, `Skill`, `Certificate`, `Project`, social/nav links.
 - `defaults.ts`: Built-in default content (mirrors the original hardcoded portfolio) used as fallback and as seed data.
 - `normalize.ts`: Safe normalizers merging Firestore data over defaults and mapping skill/project documents.
-- `content.tsx`: `ContentProvider` + `useContent()` hook. Subscribes once with `onSnapshot` to `siteContent/main`, `skills`, and `projects`; falls back to defaults if Firebase is missing/offline or content has not been seeded yet.
-- `seed.ts`: `seedDefaults(db)` batch write of defaults to Firestore using deterministic IDs.
+- `content.tsx`: `ContentProvider` + `useContent()` hook. Subscribes once with `onSnapshot` to `siteContent/main`, `skills`, `certificates`, and `projects`; falls back to defaults if Firebase is missing/offline or content has not been seeded yet.
+- `seed.ts`: `seedDefaults(db)` batch write of defaults (site content, skills, certificates, projects) to Firestore using deterministic IDs.
 - `cloudinary.ts`: `uploadImageToCloudinary(file)` — uploads a device image through an unsigned Cloudinary preset and returns its public https URL (configured via `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` / `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`).
 
 #### `src/app/not-found.tsx`
@@ -137,16 +138,23 @@ Scroll-driven background:
 #### Sections
 
 `src/components/sections/Skills.tsx`
-- Renders a grid of “terminal” skill tiles from Firestore via `useContent()` (falls back to `defaultSkills`).
-- Each tile shows an editable icon URL, name, and hover terminal text; hidden skills are skipped. Uses icons hosted externally (Devicon + Wikipedia SVG URLs by default).
-- Tiles reveal with a staggered scroll animation, tilt in 3D with the pointer, show a cursor-following spotlight, and wiggle their icon on hover.
+- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe where only land is drawn, using alternating `1` and `0` characters on a canvas. The land shape comes from `src/lib/worldMask.ts`, a 1° land mask generated from Natural Earth 110m coastlines.
+- Each skill is a glass pill (icon, name, percentage, mini progress bar) that drifts slowly across the globe in any direction (sideways and up or down; vertical speed is 1.6× the sideways speed, see `VERTICAL_RATIO`), bounces off the edges, and bounces off other pills. Only 5 skills (`VISIBLE_COUNT`) are on the globe at a time. After a pill has collided with other pills 3 times (`REPLACE_AFTER_HITS`), it is swapped for a skill that hasn't been shown yet in the current round; when every skill has been shown, a new round starts. Certificate-earned skills (from each certificate's `skills` list) are added too, shown as “Certified” pills with no bar.
+- Skills carry a `level` (0–100); hidden skills are skipped. Reduced motion draws a static globe.
 - Styling is handled by `src/components/sections/Skills.module.css`.
+
+`src/components/sections/Certificates.tsx`
+- Renders the “Certificates” section from Firestore via `useContent()` (falls back to `defaultCertificates`).
+- Each glass card shows the badge image, title, issuer, issue date, the skills earned (chips from the `skills` list; if a certificate has more than 4, four are shown and one chip swaps for the next skill every 2.5 seconds), and a “Verify on Credly” link to the badge URL.
+- Cards reveal with a staggered scroll animation and lift on hover; hidden certificates are skipped.
+- Styling is handled by `src/components/sections/Certificates.module.css`.
 
 `src/components/sections/Projects.tsx`
 - Implements a 3D spinning carousel of visible “top” projects (ordered by `order`) plus a responsive grid of visible “other projects”.
 - Uses requestAnimationFrame for continuous animation and momentum after dragging.
 - Computes the carousel radius dynamically from the actual number of top projects and viewport breakpoint: `r = (cardWidth / 2 + gap) / sin(π / N)`, clamped safely for 1–2 projects; cards are positioned with `rotateY(angle) translateZ(radius)`.
 - Headings for both project sections come from `siteContent/main` (`headings`).
+- The “TOP PROJECTS” title uses `src/components/ui/WaveHeading.tsx`: letters drop in on first view and then rise and fall in turn, like a ripple. It sits in the same glass panel as `PressureScrambleHeading` and is static under reduced motion.
 - Images are resolved from editable `imageUrl` URLs. Clicking **View Project** on any card (carousel or grid) opens `ProjectModal.tsx` with the image, full `details` write-up, stack, and **Live Site** / **GitHub Repo** buttons. Grid cards use a shared-element zoom into the modal; the modal fades/pops in and exits via `AnimatePresence`.
 - Carousel pauses its idle spin on hover, while the details popup is open, when the tab is hidden, and when the carousel is scrolled offscreen (IntersectionObserver); the loop is time-based and throttled to ~30 FPS. Carousel buttons fade in on hover (always visible on touch).
 - Image containers show a shimmer while loading (`:has` stops it once loaded); grid cards reveal with a stagger and have a pointer spotlight; images zoom on hover.

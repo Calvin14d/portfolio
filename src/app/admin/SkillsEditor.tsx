@@ -19,6 +19,8 @@ interface SkillFormState {
     name: string;
     iconUrl: string;
     terminalText: string;
+    category: string;
+    level: string;
     visible: boolean;
 }
 
@@ -26,8 +28,17 @@ const emptyForm: SkillFormState = {
     name: '',
     iconUrl: '',
     terminalText: '',
+    category: '',
+    level: '80',
     visible: true,
 };
+
+/** Clamps a user-entered proficiency value to 0–100. */
+function parseLevel(value: string): number {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed)) return 80;
+    return Math.max(0, Math.min(100, parsed));
+}
 
 export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEditorProps) {
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,6 +58,8 @@ export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEdito
             name: skill.name,
             iconUrl: skill.iconUrl,
             terminalText: skill.terminalText,
+            category: skill.category,
+            level: String(skill.level),
             visible: skill.visible,
         });
     };
@@ -71,6 +84,8 @@ export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEdito
                 name: form.name.trim(),
                 iconUrl: form.iconUrl.trim(),
                 terminalText: form.terminalText,
+                category: form.category.trim(),
+                level: parseLevel(form.level),
                 visible: form.visible,
             };
 
@@ -179,6 +194,19 @@ export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEdito
                             />
                         </label>
                     </div>
+                    <div className={styles.grid2}>
+                        <label className={styles.field}>
+                            <span className={styles.label}>Proficiency (0–100)</span>
+                            <input
+                                className={styles.input}
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={form.level}
+                                onChange={(e) => setForm((f) => ({ ...f, level: e.target.value }))}
+                            />
+                        </label>
+                    </div>
                     <div className={styles.stack}>
                         <ImageUrlField
                             label="Icon image URL"
@@ -187,6 +215,18 @@ export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEdito
                             placeholder="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/..."
                             iconPreview
                         />
+                        <span className={styles.fieldHint}>
+                            Tip: find free tech icons on{' '}
+                            <a
+                                href="https://devicon.dev/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                devicon.dev
+                            </a>{' '}
+                            and paste the CDN URL, e.g.{' '}
+                            <code>https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg</code>
+                        </span>
                         <label className={styles.checkboxRow}>
                             <input
                                 type="checkbox"

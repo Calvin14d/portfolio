@@ -1,128 +1,118 @@
-.dashboard {
-    display: grid;
-    grid-template-columns: repeat(4, 140px);
-    grid-gap: 25px;
-    font-family: var(--font-share-tech-mono), 'Share Tech Mono', monospace;
+.wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
 }
 
-.tileWrap {
-    width: 140px;
-    height: 140px;
+/* Square stage that holds the globe and the orbiting skill pills. */
+.stage {
+    position: relative;
+    width: min(100%, 560px);
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    isolation: isolate;
 }
 
-.tile {
-    background: var(--glass-bg);
-    border: 2px solid var(--glass-border);
-    border-radius: 12px;
+.stage::before {
+    content: '';
+    position: absolute;
+    inset: 8%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--main-color) 18%, transparent), transparent 70%);
+    filter: blur(18px);
+    z-index: -1;
+}
+
+.globe {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    display: block;
+}
+
+/* Glass pill that bounces across the globe. Its position is set from Skills.tsx. */
+.pill {
+    position: absolute;
+    left: 0;
+    top: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 15px var(--main-color);
-    transition: transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-    transform: perspective(600px) rotateX(0deg) rotateY(0deg);
-    position: relative;
-    overflow: hidden;
-    color: var(--main-color);
-    cursor: pointer;
-}
-
-.tile img,
-.tile .fallbackIcon {
-    width: 50px;
-    height: 50px;
-    margin-bottom: 10px;
-    filter: drop-shadow(0 0 8px #00ff9c);
-    transition: filter 0.3s ease;
-}
-
-.tile .fallbackIcon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tile span {
-    font-size: 13px;
-    text-align: center;
-    z-index: 2;
-}
-
-.tile:hover {
-    transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
-    box-shadow: 0 0 32px color-mix(in srgb, var(--main-color) 65%, transparent);
-    border-color: var(--main-color);
-    background-image: radial-gradient(circle 90px at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--main-color) 24%, transparent),
-            transparent 70%);
-}
-
-.tile:hover img,
-.tile:hover .fallbackIcon {
-    filter: drop-shadow(0 0 14px var(--main-color));
-    animation: iconWiggle 0.6s ease-in-out;
-}
-
-.tile::before {
-    content: attr(data-terminal);
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    font-size: 10px;
-    opacity: 0;
-    color: #00ff9caa;
+    gap: 4px;
+    min-width: 96px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    color: var(--foreground);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.8rem;
     white-space: nowrap;
-    transition: opacity 0.3s ease;
+    will-change: transform;
+    transition: border-color 0.2s ease;
+    cursor: default;
 }
 
-.tile:hover::before {
-    opacity: 1;
-    animation: blinkCursor 1s steps(1) infinite;
+.pill:hover {
+    border-color: var(--main-color);
 }
 
-/* Mobile responsiveness adjustments */
-@media (max-width: 768px) {
-    .dashboard {
-        grid-template-columns: repeat(2, 140px);
+.pillIcon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    align-self: center;
+}
+
+.pillFallback {
+    align-self: center;
+    font-size: 1rem;
+    line-height: 22px;
+}
+
+.pillName {
+    font-weight: 600;
+    text-align: center;
+}
+
+.pillLevel {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    text-align: center;
+}
+
+.pillBar {
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 15%, transparent);
+    overflow: hidden;
+}
+
+.pillBarFill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--main-color), color-mix(in srgb, var(--main-color) 40%, white));
+}
+
+@media (max-width: 600px) {
+    .pill {
+        min-width: 0;
+        padding: 6px 8px;
+        font-size: 0.68rem;
+    }
+
+    .pillIcon {
+        width: 18px;
+        height: 18px;
     }
 }
 
-@media (max-width: 480px) {
-    .dashboard {
-        grid-template-columns: repeat(1, 140px);
-    }
-}
-
-@keyframes blinkCursor {
-
-    0%,
-    50%,
-    100% {
-        opacity: 1;
-    }
-
-    25%,
-    75% {
-        opacity: 0;
-    }
-}
-
-@keyframes iconWiggle {
-    0% {
-        transform: rotate(0deg) scale(1);
-    }
-
-    30% {
-        transform: rotate(-9deg) scale(1.14);
-    }
-
-    60% {
-        transform: rotate(9deg) scale(1.14);
-    }
-
-    100% {
-        transform: rotate(0deg) scale(1);
+@media (prefers-reduced-motion: reduce) {
+    .pill {
+        transition: none;
     }
 }

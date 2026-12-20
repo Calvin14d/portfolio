@@ -5,12 +5,21 @@ import { AnimatePresence, motion, useScroll } from 'framer-motion';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import Magnetic from '@/components/ui/Magnetic';
 import { triggerRipple } from '@/lib/ripple';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useContent } from '@/lib/content';
 
 export default function Navbar() {
     const { site } = useContent();
     const { navbar } = site;
+    // Guarantee the Certificates section is reachable even if the stored
+    // navbar links predate the section.
+    const links = useMemo(
+        () =>
+            navbar.links.some((link) => link.href === '#certificates')
+                ? navbar.links
+                : [...navbar.links, { href: '#certificates', label: 'Certificates' }],
+        [navbar.links],
+    );
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [activeHref, setActiveHref] = useState('#home');
@@ -29,7 +38,7 @@ export default function Navbar() {
 
     // Highlight the nav link for whichever section is crossing the viewport middle.
     useEffect(() => {
-        const sections = navbar.links
+        const sections = links
             .filter((link) => link.href.startsWith('#'))
             .map((link) => document.getElementById(link.href.slice(1)))
             .filter((section): section is HTMLElement => section !== null);
@@ -49,7 +58,7 @@ export default function Navbar() {
 
         sections.forEach((section) => observer.observe(section));
         return () => observer.disconnect();
-    }, [navbar.links]);
+    }, [links]);
 
     return (
         <>
@@ -76,7 +85,7 @@ export default function Navbar() {
 
                 {/* Desktop Nav Links */}
                 <ul className="hidden md:flex">
-                    {navbar.links.map((link) => {
+                    {links.map((link) => {
                         const active = activeHref === link.href;
                         return (
                             <li key={link.href + link.label}>
@@ -143,7 +152,7 @@ export default function Navbar() {
                             className="absolute top-full left-0 w-full overflow-hidden bg-[var(--glass-bg)] backdrop-blur-[var(--glass-blur)] border-b border-[var(--glass-border)] md:hidden z-50"
                         >
                             <div className="flex flex-col items-center py-6 gap-6">
-                                {navbar.links.map((link) => {
+                                {links.map((link) => {
                                     const active = activeHref === link.href;
                                     return (
                                         <Link

@@ -1,0 +1,93 @@
+'use client';
+
+import React, { useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { EASE_OUT_EXPO } from '@/lib/motion';
+
+interface WaveHeadingProps {
+    /** Text to show. Each letter rides the wave in turn. */
+    text: string;
+    /** Heading tag to render. */
+    as?: 'h1' | 'h2' | 'h3';
+    /** Extra class names applied to the heading element. */
+    className?: string;
+    /** Height of the wave in px. */
+    amplitude?: number;
+    /** Time for one full wave cycle, in seconds. */
+    cycle?: number;
+    /** Delay between neighbouring letters, in seconds. */
+    stagger?: number;
+}
+
+/**
+ * Section heading in the same glass panel as PressureScrambleHeading, where each
+ * letter rises and falls in turn, like a ripple moving across the word. The letters
+ * drop in on first view. Honours `prefers-reduced-motion` by rendering static text.
+ */
+export default function WaveHeading({
+    text,
+    as = 'h1',
+    className = '',
+    amplitude = 10,
+    cycle = 1.8,
+    stagger = 0.09,
+}: WaveHeadingProps) {
+    const reduceMotion = useReducedMotion();
+    const rootRef = useRef<HTMLDivElement>(null);
+    const Tag = as;
+    const letters = Array.from(text);
+
+    return (
+        <motion.div
+            ref={rootRef}
+            className="pressure-glass"
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+        >
+            <Tag
+                className={`pressure-title${className ? ` ${className}` : ''}`}
+                aria-label={text}
+                style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}
+            >
+                {letters.map((letter, i) => (
+                    <motion.span
+                        key={`${i}-${letter}`}
+                        aria-hidden="true"
+                        style={{ position: 'relative', display: 'inline-block', whiteSpace: 'pre' }}
+                        initial={reduceMotion ? false : { opacity: 0, y: -24 }}
+                        whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: EASE_OUT_EXPO }}
+                    >
+                        <motion.span
+                            style={{
+                                display: 'inline-block',
+                                whiteSpace: 'pre',
+                                // The gradient is painted on each letter's own text, so it still shows
+                                // while the letter is moving (clipping a parent's text breaks under transforms).
+                                background: 'linear-gradient(100deg, var(--main-color) 0%, var(--gradient-second) 50%, var(--main-color) 100%)',
+                                backgroundSize: '300% 100%',
+                                backgroundClip: 'text',
+                                WebkitBackgroundClip: 'text',
+                                color: 'transparent',
+                                WebkitTextFillColor: 'transparent',
+                                animation: `textShimmer 8s linear ${i * 0.12}s infinite`,
+                            }}
+                            animate={reduceMotion || letter === ' ' ? undefined : { y: [0, -amplitude, 0] }}
+                            transition={{
+                                duration: cycle,
+                                delay: 0.8 + i * stagger,
+                                repeat: Infinity,
+                                ease: 'easeInOut',
+                            }}
+                        >
+                            {letter}
+                        </motion.span>
+                    </motion.span>
+                ))}
+            </Tag>
+        </motion.div>
+    );
+}

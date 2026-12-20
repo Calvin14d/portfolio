@@ -7,11 +7,18 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { getFirebase } from '@/lib/firebase';
 import { seedDefaults } from '@/lib/seed';
 import { defaultSiteContent } from '@/lib/defaults';
-import { normalizeProject, normalizeSiteContent, normalizeSkill, sortByOrder } from '@/lib/normalize';
-import type { Project, Skill, SiteContent } from '@/lib/types';
+import {
+    normalizeProject,
+    normalizeSiteContent,
+    normalizeSkill,
+    normalizeCertificate,
+    sortByOrder,
+} from '@/lib/normalize';
+import type { Project, Skill, SiteContent, Certificate } from '@/lib/types';
 import SiteContentEditor from './SiteContentEditor';
 import SkillsEditor from './SkillsEditor';
 import ProjectsEditor from './ProjectsEditor';
+import CertificatesEditor from './CertificatesEditor';
 import { firestoreErrorMessage } from './utils';
 import styles from './admin.module.css';
 
@@ -20,7 +27,7 @@ export interface AdminUser {
     email: string;
 }
 
-type TabId = 'site' | 'skills' | 'top' | 'other';
+type TabId = 'site' | 'skills' | 'certs' | 'top' | 'other';
 type Status = 'loading' | 'ready' | 'needs-seed' | 'error';
 
 interface Toast {
@@ -31,6 +38,7 @@ interface Toast {
 const TABS: Array<{ id: TabId; label: string; icon: string }> = [
     { id: 'site', label: 'Site Content', icon: 'bx-layout' },
     { id: 'skills', label: 'Skills', icon: 'bx-code-alt' },
+    { id: 'certs', label: 'Certificates', icon: 'bx-award' },
     { id: 'top', label: 'Top Projects', icon: 'bx-star' },
     { id: 'other', label: 'Other Projects', icon: 'bx-folder' },
 ];
@@ -40,6 +48,7 @@ export default function Dashboard({ user }: { user: AdminUser }) {
     const [loadError, setLoadError] = useState('');
     const [site, setSite] = useState<SiteContent>(defaultSiteContent);
     const [skills, setSkills] = useState<Skill[]>([]);
+    const [certificates, setCertificates] = useState<Certificate[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [activeTab, setActiveTab] = useState<TabId>('site');
     const [seeding, setSeeding] = useState(false);
@@ -54,9 +63,10 @@ export default function Dashboard({ user }: { user: AdminUser }) {
         }
 
         try {
-            const [contentSnap, skillsSnap, projectsSnap] = await Promise.all([
+            const [contentSnap, skillsSnap, certificatesSnap, projectsSnap] = await Promise.all([
                 getDoc(doc(fb.db, 'siteContent', 'main')),
                 getDocs(collection(fb.db, 'skills')),
+                getDocs(collection(fb.db, 'certificates')),
                 getDocs(collection(fb.db, 'projects')),
             ]);
 
@@ -68,6 +78,9 @@ export default function Dashboard({ user }: { user: AdminUser }) {
             setSite(normalizeSiteContent(contentSnap.data()));
             setSkills(
                 sortByOrder(skillsSnap.docs.map((d) => normalizeSkill(d.id, d.data()))),
+            );
+            setCertificates(
+                sortByOrder(certificatesSnap.docs.map((d) => normalizeCertificate(d.id, d.data()))),
             );
             setProjects(
                 sortByOrder(projectsSnap.docs.map((d) => normalizeProject(d.id, d.data()))),
@@ -228,6 +241,10 @@ export default function Dashboard({ user }: { user: AdminUser }) {
 
                 <div className={activeTab === 'skills' ? '' : styles.hiddenPanel}>
                     <SkillsEditor skills={skills} onReload={loadAll} onNotify={setToast} />
+                </div>
+
+                <div className={activeTab === 'certs' ? '' : styles.hiddenPanel}>
+                    <CertificatesEditor certificates={certificates} onReload={loadAll} onNotify={setToast} />
                 </div>
 
                 <div className={activeTab === 'top' ? '' : styles.hiddenPanel}>

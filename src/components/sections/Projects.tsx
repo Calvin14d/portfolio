@@ -10,6 +10,7 @@ import Reveal from '@/components/ui/Reveal';
 import { useSpotlight } from '@/lib/useSpotlight';
 import { triggerRipple } from '@/lib/ripple';
 import { EASE_OUT_EXPO } from '@/lib/motion';
+import WaveHeading from '@/components/ui/WaveHeading';
 
 import type { Project } from '@/lib/types';
 
@@ -226,17 +227,7 @@ export default function Projects() {
                 >
                     $ projects --top
                 </motion.span>
-                <motion.h1
-                    initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-                    whileInView={
-                        reduceMotion ? undefined : { opacity: 1, y: 0 }
-                    }
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-                    className="text-shimmer"
-                >
-                    {site.headings.projectsTitle}
-                </motion.h1>
+                <WaveHeading text={site.headings.projectsTitle} />
                 <motion.div
                     initial={reduceMotion ? false : { scaleX: 0 }}
                     whileInView={reduceMotion ? undefined : { scaleX: 1 }}

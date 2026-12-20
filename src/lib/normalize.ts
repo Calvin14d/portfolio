@@ -1,5 +1,5 @@
 import { defaultSiteContent } from './defaults';
-import type { Project, ProjectCategory, Skill, SiteContent } from './types';
+import type { Certificate, Project, ProjectCategory, Skill, SiteContent } from './types';
 
 /**
  * Recursively merges unknown Firestore data over a default shape so that
@@ -31,11 +31,31 @@ export function normalizeSiteContent(data: unknown): SiteContent {
 
 export function normalizeSkill(id: string, data: unknown): Skill {
     const raw = (data ?? {}) as Record<string, unknown>;
+    const level = typeof raw.level === 'number' && Number.isFinite(raw.level) ? raw.level : 80;
     return {
         id,
         name: typeof raw.name === 'string' ? raw.name : '',
         iconUrl: typeof raw.iconUrl === 'string' ? raw.iconUrl : '',
         terminalText: typeof raw.terminalText === 'string' ? raw.terminalText : '',
+        category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : 'General',
+        level: Math.max(0, Math.min(100, Math.round(level))),
+        order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : 0,
+        visible: raw.visible !== false,
+    };
+}
+
+export function normalizeCertificate(id: string, data: unknown): Certificate {
+    const raw = (data ?? {}) as Record<string, unknown>;
+    return {
+        id,
+        title: typeof raw.title === 'string' ? raw.title : '',
+        issuer: typeof raw.issuer === 'string' ? raw.issuer : '',
+        issuedDate: typeof raw.issuedDate === 'string' ? raw.issuedDate : '',
+        badgeUrl: typeof raw.badgeUrl === 'string' ? raw.badgeUrl : '',
+        imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : '',
+        skills: Array.isArray(raw.skills)
+            ? raw.skills.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+            : [],
         order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : 0,
         visible: raw.visible !== false,
     };

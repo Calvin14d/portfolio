@@ -46,6 +46,8 @@ export interface ContactContent {
 export interface SiteHeadings {
     skillsPrefix: string;
     skillsHighlight: string;
+    certificatesPrefix: string;
+    certificatesHighlight: string;
     projectsTitle: string;
     otherProjectsTitle: string;
     otherProjectsDescription: string;
@@ -71,6 +73,26 @@ export interface Skill {
     name: string;
     iconUrl: string;
     terminalText: string;
+    /** Grouping label used by the skills grid (e.g. "Security Tools"). */
+    category: string;
+    /** Proficiency percentage (0-100) shown as the animated bar. */
+    level: number;
+    order: number;
+    visible: boolean;
+}
+
+export interface Certificate {
+    id: string;
+    title: string;
+    issuer: string;
+    /** Human-readable issue date, e.g. "October 26, 2026". */
+    issuedDate: string;
+    /** Link to the Credly badge (or any verification page). */
+    badgeUrl: string;
+    /** Badge image URL. */
+    imageUrl: string;
+    /** Skills the badge lists as earned, e.g. "Incident Response". */
+    skills: string[];
     order: number;
     visible: boolean;
 }
@@ -96,3 +118,4 @@ export interface Project {
 /** Fields written to Firestore (everything except the document id). */
 export type SkillData = Omit<Skill, 'id'>;
 export type ProjectData = Omit<Project, 'id'>;
+export type CertificateData = Omit<Certificate, 'id'>;

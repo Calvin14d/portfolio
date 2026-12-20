@@ -1,4 +1,4 @@
-import type { Project, SiteContent, Skill } from './types';
+import type { Certificate, Project, SiteContent, Skill } from './types';
 
 const isProd = process.env.NODE_ENV === 'production';
 const base = isProd ? '/portfolio' : '';
@@ -17,7 +17,8 @@ export const defaultSiteContent: SiteContent = {
         links: [
             { href: '#home', label: 'Home' },
             { href: '#about', label: 'About' },
-            { href: '#projects', label: 'Portfolio' },
+            { href: '#projects', label: 'Projects' },
+            { href: '#certificates', label: 'Certificates' },
             { href: '#contact', label: 'Contact' },
         ],
         ctaLabel: 'Contact',
@@ -81,6 +82,8 @@ export const defaultSiteContent: SiteContent = {
     headings: {
         skillsPrefix: 'My',
         skillsHighlight: 'Skills',
+        certificatesPrefix: 'My',
+        certificatesHighlight: 'Certificates',
         projectsTitle: 'TOP PROJECTS',
         otherProjectsTitle: 'Other Projects',
         otherProjectsDescription:
@@ -95,31 +98,9 @@ export const defaultSkills: Skill[] = [
         name: 'Python',
         iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg',
         terminalText: '>>> Python ready',
+        category: 'Programming',
+        level: 90,
         order: 0,
-        visible: true,
-    },
-    {
-        id: 'nmap',
-        name: 'Nmap',
-        iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nmap/nmap-original.svg',
-        terminalText: '>>> Nmap scanning',
-        order: 1,
-        visible: true,
-    },
-    {
-        id: 'evillimiter',
-        name: 'EvilLimiter',
-        iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/EvilLim.svg',
-        terminalText: '>>> EvilLimiter loaded',
-        order: 2,
-        visible: true,
-    },
-    {
-        id: 'wireshark',
-        name: 'Wireshark',
-        iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/7d/Wireshark_logo.svg',
-        terminalText: '>>> Wireshark sniffing',
-        order: 3,
         visible: true,
     },
     {
@@ -127,7 +108,9 @@ export const defaultSkills: Skill[] = [
         name: 'C / C++',
         iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/c/c-original.svg',
         terminalText: '>>> C/C++ compiling',
-        order: 4,
+        category: 'Programming',
+        level: 80,
+        order: 1,
         visible: true,
     },
     {
@@ -135,7 +118,9 @@ export const defaultSkills: Skill[] = [
         name: 'HTML',
         iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg',
         terminalText: '>>> HTML loaded',
-        order: 5,
+        category: 'Web Development',
+        level: 88,
+        order: 2,
         visible: true,
     },
     {
@@ -143,7 +128,9 @@ export const defaultSkills: Skill[] = [
         name: 'CSS',
         iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg',
         terminalText: '>>> CSS styled',
-        order: 6,
+        category: 'Web Development',
+        level: 85,
+        order: 3,
         visible: true,
     },
     {
@@ -151,7 +138,80 @@ export const defaultSkills: Skill[] = [
         name: 'React',
         iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg',
         terminalText: '>>> React ready',
+        category: 'Web Development',
+        level: 80,
+        order: 4,
+        visible: true,
+    },
+    {
+        id: 'nmap',
+        name: 'Nmap',
+        iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nmap/nmap-original.svg',
+        terminalText: '>>> Nmap scanning',
+        category: 'Security Tools',
+        level: 88,
+        order: 5,
+        visible: true,
+    },
+    {
+        id: 'wireshark',
+        name: 'Wireshark',
+        iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/7d/Wireshark_logo.svg',
+        terminalText: '>>> Wireshark sniffing',
+        category: 'Security Tools',
+        level: 85,
+        order: 6,
+        visible: true,
+    },
+    {
+        id: 'evillimiter',
+        name: 'EvilLimiter',
+        iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/EvilLim.svg',
+        terminalText: '>>> EvilLimiter loaded',
+        category: 'Security Tools',
+        level: 75,
         order: 7,
+        visible: true,
+    },
+];
+
+export const defaultCertificates: Certificate[] = [
+    {
+        id: 'cybersecurity-fundamentals',
+        title: 'Cybersecurity Fundamentals',
+        issuer: 'IBM SkillsBuild',
+        issuedDate: 'October 26, 2026',
+        badgeUrl: 'https://www.credly.com/badges/59846e65-b287-4745-ae53-338d70b52fbf',
+        imageUrl: 'https://images.credly.com/images/50b96632-6cbb-40b7-ac0e-b83f49ff7f94/image.png',
+        skills: [
+            'Cryptography',
+            'Cyber Attacks',
+            'Cyber Threat Analysis',
+            'Cyber Threat Intelligence',
+            'Cybersecurity',
+            'Cybersecurity Processes',
+            'Cybersecurity Risk Management',
+            'Incident Response',
+            'Information Security',
+            'Security Strategies',
+            'Social Engineering',
+            'Threat Analysis',
+            'Threat Detection',
+            'Vulnerability Management',
+        ],
+        order: 0,
+        visible: true,
+    },
+    {
+        id: 'web-development-fundamentals',
+        title: 'Web Development Fundamentals',
+        issuer: 'IBM SkillsBuild',
+        issuedDate: 'September 28, 2026',
+        badgeUrl: 'https://www.credly.com/org/ibm-skillsbuild/badge/web-development-fundamentals',
+        imageUrl: 'https://images.credly.com/images/0c1c6eed-818c-4f78-bfaa-7ea8704c863a/image.png',
+        // Taken from the course description; double-check against the badge page and edit in /admin.
+        skills: ['HTML', 'CSS', 'JavaScript', 'Responsive Web Design', 'Web Deployment', 'Software Testing', 'DevOps'],
+        order: 1,
         visible: true,
     },
 ];
