@@ -588,6 +588,22 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
                                 />
                             </label>
                             <label className={styles.field}>
+                                <span className={styles.label}>Certificates heading prefix</span>
+                                <input
+                                    className={styles.input}
+                                    value={draft.headings.certificatesPrefix}
+                                    onChange={(e) => setHeadings({ certificatesPrefix: e.target.value })}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span className={styles.label}>Certificates heading highlight</span>
+                                <input
+                                    className={styles.input}
+                                    value={draft.headings.certificatesHighlight}
+                                    onChange={(e) => setHeadings({ certificatesHighlight: e.target.value })}
+                                />
+                            </label>
+                            <label className={styles.field}>
                                 <span className={styles.label}>Top projects heading</span>
                                 <input
                                     className={styles.input}

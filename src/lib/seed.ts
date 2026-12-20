@@ -1,5 +1,5 @@
 import { collection, doc, writeBatch, type Firestore } from 'firebase/firestore';
-import { defaultProjects, defaultSiteContent, defaultSkills } from './defaults';
+import { defaultCertificates, defaultProjects, defaultSiteContent, defaultSkills } from './defaults';
 
 /**
  * Writes the built-in default content to Firestore.
@@ -17,6 +17,10 @@ export async function seedDefaults(db: Firestore): Promise<void> {
 
     for (const { id, ...project } of defaultProjects) {
         batch.set(doc(collection(db, 'projects'), id), project);
+    }
+
+    for (const { id, ...certificate } of defaultCertificates) {
+        batch.set(doc(collection(db, 'certificates'), id), certificate);
     }
 
     await batch.commit();

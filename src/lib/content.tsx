@@ -3,20 +3,28 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { getFirebase } from './firebase';
-import { defaultProjects, defaultSiteContent, defaultSkills } from './defaults';
-import { normalizeProject, normalizeSiteContent, normalizeSkill, sortByOrder } from './normalize';
-import type { Project, Skill, SiteContent } from './types';
+import { defaultCertificates, defaultProjects, defaultSiteContent, defaultSkills } from './defaults';
+import {
+    normalizeCertificate,
+    normalizeProject,
+    normalizeSiteContent,
+    normalizeSkill,
+    sortByOrder,
+} from './normalize';
+import type { Certificate, Project, Skill, SiteContent } from './types';
 
 export interface SiteData {
     site: SiteContent;
     skills: Skill[];
     projects: Project[];
+    certificates: Certificate[];
 }
 
 const fallbackData: SiteData = {
     site: defaultSiteContent,
     skills: defaultSkills,
     projects: defaultProjects,
+    certificates: defaultCertificates,
 };
 
 const ContentContext = createContext<SiteData>(fallbackData);
@@ -31,6 +39,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     const [site, setSite] = useState<SiteContent>(defaultSiteContent);
     const [skillDocs, setSkillDocs] = useState<Skill[] | null>(null);
     const [projectDocs, setProjectDocs] = useState<Project[] | null>(null);
+    const [certificateDocs, setCertificateDocs] = useState<Certificate[] | null>(null);
 
     useEffect(() => {
         const fb = getFirebase();
@@ -77,10 +86,25 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             },
         );
 
+        const unsubCertificates = onSnapshot(
+            collection(db, 'certificates'),
+            (snap) => {
+                setCertificateDocs(
+                    sortByOrder(
+                        snap.docs.map((docSnap) => normalizeCertificate(docSnap.id, docSnap.data())),
+                    ),
+                );
+            },
+            (error) => {
+                console.error('Failed to load certificates:', error);
+            },
+        );
+
         return () => {
             unsubContent();
             unsubSkills();
             unsubProjects();
+            unsubCertificates();
         };
     }, []);
 
@@ -90,8 +114,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             site,
             skills: skillDocs ?? defaultSkills,
             projects: projectDocs ?? defaultProjects,
+            certificates: certificateDocs ?? defaultCertificates,
         };
-    }, [seeded, site, skillDocs, projectDocs]);
+    }, [seeded, site, skillDocs, projectDocs, certificateDocs]);
 
     return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

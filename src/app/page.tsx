@@ -7,6 +7,7 @@ import Navbar from '@/components/layout/Navbar';
 import AboutCard from '@/components/sections/AboutCard';
 import Skills from '@/components/sections/Skills';
 import Projects from '@/components/sections/Projects';
+import Certificates from '@/components/sections/Certificates';
 import Contact from '@/components/sections/Contact';
 import Reveal from '@/components/ui/Reveal';
 import Magnetic from '@/components/ui/Magnetic';
@@ -360,7 +361,40 @@ export default function Home() {
           <Projects />
         </section>
 
-        {/* Section 3: About */}
+        {/* Section 3: Certificates */}
+        <section id="certificates" className="py-24 px-[9%] flex flex-col items-center justify-center">
+          <div className="text-center mb-24">
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+              className="font-mono text-base md:text-lg text-[var(--main-color)] opacity-75 tracking-[0.2em] mb-4"
+            >
+              $ certs --list
+            </motion.p>
+            <motion.h2
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
+              className="text-6xl font-bold text-center"
+            >
+              {headings.certificatesPrefix}{' '}
+              <span className="text-shimmer">{headings.certificatesHighlight}</span>
+            </motion.h2>
+            <motion.div
+              initial={reduceMotion ? false : { scaleX: 0 }}
+              whileInView={reduceMotion ? undefined : { scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
+              className="h-[3px] w-40 mx-auto mt-5 rounded-full bg-[var(--main-color)] shadow-[0_0_12px_var(--main-color)] origin-left"
+            />
+          </div>
+          <Certificates />
+        </section>
+
+        {/* Section 4: About */}
         <section id="about" className="py-24 px-4 md:px-[9%] text-center relative flex items-center justify-center min-h-screen lg:min-h-[1000px]">
           <Reveal className="w-full">
             <AboutCard />

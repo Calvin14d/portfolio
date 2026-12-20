@@ -62,6 +62,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    match /certificates/{certificateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
   }
 }
 ```
@@ -88,7 +93,7 @@ NEXT_PUBLIC_ADMIN_EMAIL=you@example.com   # optional UI guard
 1. Run `npm run dev` and open [http://localhost:3000/admin](http://localhost:3000/admin).
    - Deployed on GitHub Pages (project repo `portfolio`): `https://<username>.github.io/portfolio/admin/`.
 2. Sign in with the admin email and password from step 3.
-3. The first time, Firestore is empty and the panel shows **“Initialize your content”**. Click **Initialize content from current site**. This copies the built-in portfolio content (hero, about, contact, navbar, headings, footer, 8 skills, 10 top projects, 3 other projects) into Firestore.
+3. The first time, Firestore is empty and the panel shows **“Initialize your content”**. Click **Initialize content from current site**. This copies the built-in portfolio content (hero, about, contact, navbar, headings, footer, 8 skills, 2 certificates, 10 top projects, 3 other projects) into Firestore.
 4. After that, the public site reads from Firestore and any change saved in the panel appears live on open pages (no redeploy needed).
 
 ## 7. Image uploads (Cloudinary)
@@ -125,7 +130,8 @@ Notes:
 | **Site Content → About** | About card headings, typing lines, status text, flip-side heading and contact links | `siteContent/main` |
 | **Site Content → Contact** | Contact heading/description, address, phone, email, social icons | `siteContent/main` |
 | **Site Content → Navbar, Headings & Footer** | Navbar brand, links, CTA label, section headings, footer text | `siteContent/main` |
-| **Skills** | Tiles in the “My Skills” section (name, icon URL, hover terminal text, visibility, order) | `skills/{id}` |
+| **Skills** | Cards in the “My Skills” section (name, icon URL, hover terminal text, category, proficiency level, visibility, order) | `skills/{id}` |
+| **Certificates** | Cards in the “Certificates” section (title, issuer, issue date, Credly badge URL, badge image, visibility, order) | `certificates/{id}` |
 | **Top Projects** | Cards in the 3D carousel: title, short description, full details, stack, GitHub/live URLs, image URL, category, visibility, order | `projects/{id}` (`category: "top"`) |
 | **Other Projects** | Cards in the grid below the carousel (same fields plus the same View Project popup) | `projects/{id}` (`category: "other"`) |
 
@@ -148,12 +154,16 @@ siteContent/main
              backHeadingPrefix, backHeadingHighlight, links[{ icon, label, value, url }] }
   contact  { verticalTitle, headingLine1, headingLine2, description,
              address, phoneDisplay, phoneHref, email, socials[{ icon, label, value, url }] }
-  headings { skillsPrefix, skillsHighlight, projectsTitle,
-             otherProjectsTitle, otherProjectsDescription }
+  headings { skillsPrefix, skillsHighlight, certificatesPrefix,
+             certificatesHighlight, projectsTitle, otherProjectsTitle,
+             otherProjectsDescription }
   footerText
 
 skills/{id}
-  name, iconUrl, terminalText, order, visible
+  name, iconUrl, terminalText, category, level, order, visible
+
+certificates/{id}
+  title, issuer, issuedDate, badgeUrl, imageUrl, order, visible
 
 projects/{id}
   title, description, details, stack, imageUrl,
