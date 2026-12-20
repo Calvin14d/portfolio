@@ -246,7 +246,7 @@ export default function Home() {
               </motion.h3>
               <motion.h1
                 variants={heroName}
-                className="text-7xl font-bold leading-tight mb-4 text-shimmer"
+                className="hero-name font-bold leading-tight mb-4"
                 style={{ animationPlayState: heroActive ? 'running' : 'paused' }}
               >
                 {hero.name}

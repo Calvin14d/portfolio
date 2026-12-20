@@ -72,6 +72,25 @@ html[data-scrolling='true'] [data-navbar] {
   animation: textShimmer 8s linear infinite;
 }
 
+/* Hero name under the welcome line: larger, gradient-filled, no border, outline, stroke or shadow */
+.hero-name {
+  font-size: clamp(3.75rem, 11vw, 8.5rem);
+  border: 0;
+  outline: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  background: linear-gradient(100deg,
+      var(--main-color) 0%,
+      var(--gradient-second) 50%,
+      var(--main-color) 100%);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: textShimmer 8s linear infinite;
+}
+
 /* Shine sweep on primary buttons/links */
 .btn-shine {
   position: relative;
