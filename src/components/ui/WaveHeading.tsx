@@ -62,7 +62,19 @@ export default function WaveHeading({
                         transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: EASE_OUT_EXPO }}
                     >
                         <motion.span
-                            style={{ display: 'inline-block', whiteSpace: 'pre' }}
+                            style={{
+                                display: 'inline-block',
+                                whiteSpace: 'pre',
+                                // The gradient is painted on each letter's own text, so it still shows
+                                // while the letter is moving (clipping a parent's text breaks under transforms).
+                                background: 'linear-gradient(100deg, var(--main-color) 0%, var(--gradient-second) 50%, var(--main-color) 100%)',
+                                backgroundSize: '300% 100%',
+                                backgroundClip: 'text',
+                                WebkitBackgroundClip: 'text',
+                                color: 'transparent',
+                                WebkitTextFillColor: 'transparent',
+                                animation: `textShimmer 8s linear ${i * 0.12}s infinite`,
+                            }}
                             animate={reduceMotion || letter === ' ' ? undefined : { y: [0, -amplitude, 0] }}
                             transition={{
                                 duration: cycle,
