@@ -228,13 +228,6 @@ export default function Projects() {
                     $ projects --top
                 </motion.span>
                 <WaveHeading text={site.headings.projectsTitle} />
-                <motion.div
-                    initial={reduceMotion ? false : { scaleX: 0 }}
-                    whileInView={reduceMotion ? undefined : { scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
-                    className={styles.headingLine}
-                />
                 <p className={styles.dragHint}>
                     <i className='bx bx-hand-left'></i> Drag or swipe to spin
                 </p>

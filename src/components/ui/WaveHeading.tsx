@@ -5,18 +5,12 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { EASE_OUT_EXPO } from '@/lib/motion';
 
 interface WaveHeadingProps {
-    /** Text to show. Each letter rides the wave in turn. */
+    /** Text to show. Each letter flips in and fills on hover. */
     text: string;
     /** Heading tag to render. */
     as?: 'h1' | 'h2' | 'h3';
     /** Extra class names applied to the heading element. */
     className?: string;
-    /** Height of the wave in px. */
-    amplitude?: number;
-    /** Time for one full wave cycle, in seconds. */
-    cycle?: number;
-    /** Delay between neighbouring letters, in seconds. */
-    stagger?: number;
 }
 
 /**
@@ -28,9 +22,6 @@ export default function WaveHeading({
     text,
     as = 'h1',
     className = '',
-    amplitude = 10,
-    cycle = 1.8,
-    stagger = 0.09,
 }: WaveHeadingProps) {
     const reduceMotion = useReducedMotion();
     const rootRef = useRef<HTMLDivElement>(null);
@@ -74,13 +65,6 @@ export default function WaveHeading({
                                 whiteSpace: 'pre',
                                 color: 'transparent',
                                 WebkitTextFillColor: 'transparent',
-                            }}
-                            animate={reduceMotion || letter === ' ' ? undefined : { y: [0, -amplitude, 0] }}
-                            transition={{
-                                duration: cycle,
-                                delay: 0.8 + i * stagger,
-                                repeat: Infinity,
-                                ease: 'easeInOut',
                             }}
                         >
                             {letter}

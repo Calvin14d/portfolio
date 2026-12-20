@@ -154,7 +154,7 @@ Scroll-driven background:
 - Uses requestAnimationFrame for continuous animation and momentum after dragging.
 - Computes the carousel radius dynamically from the actual number of top projects and viewport breakpoint: `r = (cardWidth / 2 + gap) / sin(π / N)`, clamped safely for 1–2 projects; cards are positioned with `rotateY(angle) translateZ(radius)`.
 - Headings for both project sections come from `siteContent/main` (`headings`).
-- The “TOP PROJECTS” title uses `src/components/ui/WaveHeading.tsx`: letters drop in on first view and then rise and fall in turn, like a ripple. It sits in the same glass panel as `PressureScrambleHeading` and is static under reduced motion.
+- The “TOP PROJECTS” title uses `src/components/ui/WaveHeading.tsx`: letters flip in on first view, outlines wipe in, and the gradient fill grows out of each letter on hover. It sits in the same glass panel as `PressureScrambleHeading` and is static under reduced motion.
 - Images are resolved from editable `imageUrl` URLs. Clicking **View Project** on any card (carousel or grid) opens `ProjectModal.tsx` with the image, full `details` write-up, stack, and **Live Site** / **GitHub Repo** buttons. Grid cards use a shared-element zoom into the modal; the modal fades/pops in and exits via `AnimatePresence`.
 - Carousel pauses its idle spin on hover, while the details popup is open, when the tab is hidden, and when the carousel is scrolled offscreen (IntersectionObserver); the loop is time-based and throttled to ~30 FPS. Carousel buttons fade in on hover (always visible on touch).
 - Image containers show a shimmer while loading (`:has` stops it once loaded); grid cards reveal with a stagger and have a pointer spotlight; images zoom on hover.
