@@ -5,7 +5,6 @@ import { useReducedMotion } from 'framer-motion';
 import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
-import { isLand } from '@/lib/worldMask';
 
 const EDGE_PAD = 6;
 /** Degrees between dots on the globe. */
@@ -14,7 +13,7 @@ const DOT_STEP = 3;
 const GLOBE_SPEED = 0.12;
 const FALLBACK_COLOR = '#64ffda';
 
-/** Draws a rotating globe where only land is filled with alternating 1s and 0s. */
+/** Draws a rotating sphere of alternating 1s and 0s. */
 function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, color: string) {
     ctx.clearRect(0, 0, width, height);
     const radius = Math.min(width, height) * 0.36;
@@ -39,8 +38,6 @@ function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number,
             const x = cosLat * Math.sin(angle);
             const z = cosLat * Math.cos(angle);
             if (z < -0.05) continue; // back side of the globe is hidden
-            const lonDeg = (((angle * 180) / Math.PI + 180) % 360 + 360) % 360 - 180;
-            if (!isLand(lat, lonDeg)) continue;
             ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, z);
             const digit = (row + k) % 2 === 0 ? '1' : '0';
             ctx.fillText(digit, cx + x * radius, cy - y * radius);
