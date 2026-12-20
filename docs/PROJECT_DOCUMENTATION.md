@@ -150,7 +150,7 @@ Scroll-driven background:
 - Styling is handled by `src/components/sections/Certificates.module.css`.
 
 `src/components/sections/Projects.tsx`
-- Implements a 3D spinning carousel of visible “top” projects (ordered by `order`) plus a responsive grid of visible “other projects”. The Top Projects carousel is hidden by the `SHOW_TOP_PROJECTS` flag (currently `false`); set it to `true` to show it again. The data stays in Firestore either way.
+- Implements a 3D spinning carousel of visible “top” projects (ordered by `order`) plus a responsive grid of visible “other projects”.
 - Uses requestAnimationFrame for continuous animation and momentum after dragging.
 - Computes the carousel radius dynamically from the actual number of top projects and viewport breakpoint: `r = (cardWidth / 2 + gap) / sin(π / N)`, clamped safely for 1–2 projects; cards are positioned with `rotateY(angle) translateZ(radius)`.
 - Headings for both project sections come from `siteContent/main` (`headings`).
