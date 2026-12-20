@@ -10,6 +10,7 @@ import Reveal from '@/components/ui/Reveal';
 import { useSpotlight } from '@/lib/useSpotlight';
 import { triggerRipple } from '@/lib/ripple';
 import { EASE_OUT_EXPO } from '@/lib/motion';
+import WaveHeading from '@/components/ui/WaveHeading';
 
 import type { Project } from '@/lib/types';
 
@@ -226,6 +227,7 @@ export default function Projects() {
                 >
                     $ projects --top
                 </motion.span>
+                <WaveHeading text={site.headings.projectsTitle} />
                 <motion.div
                     initial={reduceMotion ? false : { scaleX: 0 }}
                     whileInView={reduceMotion ? undefined : { scaleX: 1 }}
