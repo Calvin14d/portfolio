@@ -81,6 +81,9 @@ function ProjectImage({
     );
 }
 
+/** Set to true to show the Top Projects 3D carousel above the Other Projects grid. */
+const SHOW_TOP_PROJECTS = false;
+
 export default function Projects() {
     const { site, projects } = useContent();
     const reduceMotion = useReducedMotion();
@@ -217,88 +220,92 @@ export default function Projects() {
 
     return (
         <section className={styles.container}>
-            <div className={styles.header}>
-                <motion.span
-                    initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                    whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
-                    className={styles.terminalHint}
-                >
-                    $ projects --top
-                </motion.span>
-                <PressureScrambleHeading text={site.headings.projectsTitle} />
-                <motion.div
-                    initial={reduceMotion ? false : { scaleX: 0 }}
-                    whileInView={reduceMotion ? undefined : { scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
-                    className={styles.headingLine}
-                />
-                <p className={styles.dragHint}>
-                    <i className='bx bx-hand-left'></i> Drag or swipe to spin
-                </p>
-            </div>
-
-            {/* ===== 3D Carousel — all screen sizes ===== */}
-            <div
-                ref={carouselContainerRef}
-                className={styles.carouselContainer}
-                onMouseEnter={() => {
-                    isHoveredRef.current = true;
-                }}
-                onMouseLeave={() => {
-                    isHoveredRef.current = false;
-                }}
-            >
-                {quantity === 0 ? (
-                    <p className="absolute inset-0 flex items-center justify-center opacity-70 font-mono">
-                        No projects to display yet.
-                    </p>
-                ) : (
-                    <div
-                        ref={carouselRef}
-                        className={styles.carousel}
-                        onPointerDown={onPointerDown}
-                        onPointerMove={onPointerMove}
-                        onPointerUp={onPointerUp}
-                        onPointerCancel={onPointerUp}
+            {SHOW_TOP_PROJECTS ? (
+                <>
+                <div className={styles.header}>
+                    <motion.span
+                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                        whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+                        className={styles.terminalHint}
                     >
-                        {topProjects.map((p, i) => {
-                            const angle = (360 / quantity) * i;
-                            return (
-                                <div
-                                    key={p.id}
-                                    className={styles.card}
-                                    data-angle={angle}
-                                    style={{ transform: `rotateY(${angle}deg) translateZ(${radius}px)` }}
-                                >
-                                    <div className={styles.imageContainer}>
-                                        <ProjectImage key={p.imageUrl} src={p.imageUrl} alt={p.title} />
+                        $ projects --top
+                    </motion.span>
+                    <PressureScrambleHeading text={site.headings.projectsTitle} />
+                    <motion.div
+                        initial={reduceMotion ? false : { scaleX: 0 }}
+                        whileInView={reduceMotion ? undefined : { scaleX: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
+                        className={styles.headingLine}
+                    />
+                    <p className={styles.dragHint}>
+                        <i className='bx bx-hand-left'></i> Drag or swipe to spin
+                    </p>
+                </div>
+
+                {/* ===== 3D Carousel — all screen sizes ===== */}
+                <div
+                    ref={carouselContainerRef}
+                    className={styles.carouselContainer}
+                    onMouseEnter={() => {
+                        isHoveredRef.current = true;
+                    }}
+                    onMouseLeave={() => {
+                        isHoveredRef.current = false;
+                    }}
+                >
+                    {quantity === 0 ? (
+                        <p className="absolute inset-0 flex items-center justify-center opacity-70 font-mono">
+                            No projects to display yet.
+                        </p>
+                    ) : (
+                        <div
+                            ref={carouselRef}
+                            className={styles.carousel}
+                            onPointerDown={onPointerDown}
+                            onPointerMove={onPointerMove}
+                            onPointerUp={onPointerUp}
+                            onPointerCancel={onPointerUp}
+                        >
+                            {topProjects.map((p, i) => {
+                                const angle = (360 / quantity) * i;
+                                return (
+                                    <div
+                                        key={p.id}
+                                        className={styles.card}
+                                        data-angle={angle}
+                                        style={{ transform: `rotateY(${angle}deg) translateZ(${radius}px)` }}
+                                    >
+                                        <div className={styles.imageContainer}>
+                                            <ProjectImage key={p.imageUrl} src={p.imageUrl} alt={p.title} />
+                                        </div>
+                                        <div className={styles.cardContent}>
+                                            <h3>{p.title}</h3>
+                                            <p>{p.description}</p>
+                                            <p className={styles.stack}>{p.stack}</p>
+                                            <button
+                                                type="button"
+                                                className={`${styles.projectLink} btn-shine`}
+                                                onPointerDown={(e) => e.stopPropagation()}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    triggerRipple(e);
+                                                    setSelectedProject(p);
+                                                }}
+                                            >
+                                                View Project
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className={styles.cardContent}>
-                                        <h3>{p.title}</h3>
-                                        <p>{p.description}</p>
-                                        <p className={styles.stack}>{p.stack}</p>
-                                        <button
-                                            type="button"
-                                            className={`${styles.projectLink} btn-shine`}
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                triggerRipple(e);
-                                                setSelectedProject(p);
-                                            }}
-                                        >
-                                            View Project
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+                </>
+            ) : null}
 
             {/* ===== Other Projects grid ===== */}
             <div className={styles.bottomProjects}>
