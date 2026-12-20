@@ -227,7 +227,7 @@ export default function Projects() {
                 >
                     $ projects --top
                 </motion.span>
-                <WaveHeading text={site.headings.projectsTitle} />
+                <WaveHeading text={site.headings.projectsTitle} className="text-shimmer" />
                 <motion.div
                     initial={reduceMotion ? false : { scaleX: 0 }}
                     whileInView={reduceMotion ? undefined : { scaleX: 1 }}
