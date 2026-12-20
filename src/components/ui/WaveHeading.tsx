@@ -63,6 +63,7 @@ export default function WaveHeading({
                     >
                         <motion.span
                             style={{
+                                position: 'relative',
                                 display: 'inline-block',
                                 whiteSpace: 'pre',
                                 // The gradient is painted on each letter's own text, so it still shows
@@ -84,6 +85,20 @@ export default function WaveHeading({
                             }}
                         >
                             {letter}
+                            {/* Thin outline drawn over the same letter, like the reference's layered title. */}
+                            <span
+                                aria-hidden="true"
+                                style={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    color: 'transparent',
+                                    WebkitTextFillColor: 'transparent',
+                                    WebkitTextStroke: '1.5px var(--foreground)',
+                                    pointerEvents: 'none',
+                                }}
+                            >
+                                {letter}
+                            </span>
                         </motion.span>
                     </motion.span>
                 ))}
