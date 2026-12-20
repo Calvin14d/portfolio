@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
@@ -8,14 +8,16 @@ import { sortByOrder } from '@/lib/normalize';
 import { isLand } from '@/lib/worldMask';
 
 /** Horizontal speed range of the skill pills, in px per second. */
-const MIN_SPEED = 60;
-const MAX_SPEED = 130;
+const MIN_SPEED = 18;
+const MAX_SPEED = 40;
 /** How strongly pills drift back toward their home height, so they stay in a band. */
 const LANE_PULL = 1.2;
 const LANE_DAMPING = 0.96;
 const EDGE_PAD = 6;
-/** A pill that has bounced off other pills this many times swaps places with a random pill. */
-const SWAP_AFTER_HITS = 3;
+/** Number of skills on the globe at once. */
+const VISIBLE_COUNT = 5;
+/** A pill that has bounced off other pills this many times is swapped for a skill not shown yet. */
+const REPLACE_AFTER_HITS = 3;
 /** Degrees between dots on the globe. */
 const DOT_STEP = 3;
 /** Rotation speed of the binary globe, in radians per second. */
@@ -85,7 +87,42 @@ interface Body {
     hits: number;
     /** Pills this one is currently overlapping (so one contact counts once). */
     contacts: Set<Body>;
+    /** Frames to wait before re-measuring after this pill's skill changed. */
+    remeasure: number;
 }
+
+/** Which skills are on the globe, and which have already been shown in this round. */
+interface Rotation {
+    source: SkillItem[];
+    slots: SkillItem[];
+    presented: string[];
+}
+
+function startRotation(source: SkillItem[]): Rotation {
+    const slots = source.slice(0, VISIBLE_COUNT);
+    return { source, slots, presented: slots.map((item) => item.key) };
+}
+
+/** Swaps one slot for a skill that has not been presented yet (starting a new round when all have). */
+function replaceSlot(prev: Rotation, slotIndex: number): Rotation {
+    const onScreen = new Set(prev.slots.filter((_, i) => i !== slotIndex).map((item) => item.key));
+    let presented = new Set(prev.presented);
+    let candidates = prev.source.filter((item) => !presented.has(item.key) && !onScreen.has(item.key));
+    if (candidates.length === 0) {
+        // Everyone has been shown: start a new round, keeping the pills still on screen out of the pool.
+        presented = new Set(onScreen);
+        candidates = prev.source.filter((item) => !onScreen.has(item.key));
+    }
+    if (candidates.length === 0) return prev;
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
+    presented.add(next.key);
+    return {
+        ...prev,
+        slots: prev.slots.map((item, i) => (i === slotIndex ? next : item)),
+        presented: Array.from(presented),
+    };
+}
+
 
 export default function Skills() {
     const { skills, certificates } = useContent();
@@ -119,6 +156,23 @@ export default function Skills() {
         return result;
     }, [skills, certificates]);
 
+    // Restart the rotation whenever the source skills change (adjusting state during render).
+    const [rotation, setRotation] = useState<Rotation>(() => startRotation(items));
+    let current = rotation;
+    if (rotation.source !== items) {
+        current = startRotation(items);
+        setRotation(current);
+    }
+    const slots = current.slots;
+
+    // The animation reads the current slots from a ref so swaps don't restart it.
+    const slotsRef = useRef<SkillItem[]>(slots);
+    useEffect(() => {
+        slotsRef.current = slots;
+    }, [slots]);
+
+    const slotCount = slots.length;
+
     useEffect(() => {
         const canvas = canvasRef.current;
         const stage = stageRef.current;
@@ -132,11 +186,11 @@ export default function Skills() {
         let width = 0;
         let height = 0;
 
-        // Build bodies on first run, and keep them in place when only the size changes.
+        // Build bodies on first run; existing bodies keep their position and speed.
         const measureBodies = () => {
-            const count = items.length;
+            const count = slotsRef.current.length;
             const previous = bodiesRef.current;
-            bodiesRef.current = items.map((_, i) => {
+            bodiesRef.current = Array.from({ length: count }, (_, i) => {
                 const el = elRefs.current[i];
                 const w = el?.offsetWidth ?? 100;
                 const h = el?.offsetHeight ?? 40;
@@ -144,9 +198,17 @@ export default function Skills() {
                 const old = previous[i];
                 if (old) {
                     // Fill in fields missing from bodies created by an earlier version (e.g. during hot reload).
-                    return { ...old, w, h, laneY, hits: old.hits ?? 0, contacts: old.contacts ?? new Set<Body>() };
+                    return {
+                        ...old,
+                        w,
+                        h,
+                        laneY,
+                        hits: old.hits ?? 0,
+                        contacts: old.contacts ?? new Set<Body>(),
+                        remeasure: old.remeasure ?? 0,
+                    };
                 }
-                const speed = MIN_SPEED + ((i * 37) % 100) / 100 * (MAX_SPEED - MIN_SPEED);
+                const speed = MIN_SPEED + (((i * 37) % 100) / 100) * (MAX_SPEED - MIN_SPEED);
                 return {
                     x: width * ((i + 0.5) / Math.max(count, 1)),
                     y: laneY,
@@ -157,6 +219,7 @@ export default function Skills() {
                     laneY,
                     hits: 0,
                     contacts: new Set<Body>(),
+                    remeasure: 0,
                 };
             });
         };
@@ -182,10 +245,21 @@ export default function Skills() {
         const observer = new ResizeObserver(resize);
         observer.observe(stage);
 
+        const requestReplace = (slotIndex: number) => {
+            setRotation((prev) => replaceSlot(prev, slotIndex));
+        };
+
         const place = () => {
             bodiesRef.current.forEach((b, i) => {
                 const el = elRefs.current[i];
                 if (!el) return;
+                if (b.remeasure > 0) {
+                    b.remeasure -= 1;
+                    if (b.remeasure === 0) {
+                        b.w = el.offsetWidth;
+                        b.h = el.offsetHeight;
+                    }
+                }
                 el.style.transform = `translate3d(${b.x - b.w / 2}px, ${b.y - b.h / 2}px, 0)`;
                 el.style.zIndex = `${Math.round(b.y)}`;
             });
@@ -276,19 +350,15 @@ export default function Skills() {
                 }
             }
 
-            // After enough collisions, a pill switches places with another random pill.
-            if (bodies.length > 1) {
-                bodies.forEach((b, i) => {
-                    if (b.hits < SWAP_AFTER_HITS) return;
-                    let j = Math.floor(Math.random() * (bodies.length - 1));
-                    if (j >= i) j += 1;
-                    const other = bodies[j];
-                    [b.x, other.x] = [other.x, b.x];
-                    [b.y, other.y] = [other.y, b.y];
-                    b.hits = 0;
-                    other.hits = 0;
-                });
-            }
+            // After enough collisions, a pill is swapped for a skill that hasn't been shown yet.
+            bodies.forEach((b, i) => {
+                if (b.hits < REPLACE_AFTER_HITS) return;
+                b.hits = 0;
+                b.contacts.forEach((other) => other.contacts.delete(b));
+                b.contacts.clear();
+                b.remeasure = 2; // measure the new skill's pill once React has rendered it
+                requestReplace(i);
+            });
         };
 
         if (reduceMotion) {
@@ -315,9 +385,9 @@ export default function Skills() {
             cancelAnimationFrame(frame);
             observer.disconnect();
         };
-    }, [reduceMotion, items]);
+    }, [reduceMotion, slotCount]);
 
-    if (items.length === 0) {
+    if (slots.length === 0) {
         return <p className="text-lg opacity-70 font-mono">No skills to display yet.</p>;
     }
 
@@ -325,9 +395,9 @@ export default function Skills() {
         <div className={styles.wrapper}>
             <div ref={stageRef} className={styles.stage}>
                 <canvas ref={canvasRef} className={styles.globe} aria-hidden="true" />
-                {items.map((item, index) => (
+                {slots.map((item, index) => (
                     <div
-                        key={item.key}
+                        key={index}
                         ref={(el) => {
                             elRefs.current[index] = el;
                         }}
