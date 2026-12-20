@@ -183,39 +183,32 @@ export default function Skills() {
         const dpr = window.devicePixelRatio || 1;
         let width = 0;
         let height = 0;
+        bodiesRef.current = [];
 
-        // Build bodies on first run; existing bodies keep their position and speed.
+        // Fresh bodies start with fresh velocities (nothing carries over from an earlier version
+        // after hot reload). Existing bodies are kept while the window resizes.
         const measureBodies = () => {
             const count = slotsRef.current.length;
-            const previous = bodiesRef.current;
-            bodiesRef.current = Array.from({ length: count }, (_, i) => {
-                const el = elRefs.current[i];
-                const w = el?.offsetWidth ?? 100;
-                const h = el?.offsetHeight ?? 40;
-                const old = previous[i];
-                if (old) {
-                    // Fill in fields missing from bodies created by an earlier version (e.g. during hot reload).
+            if (bodiesRef.current.length !== count) {
+                bodiesRef.current = Array.from({ length: count }, (_, i) => {
+                    const speed = MIN_SPEED + (((i * 37) % 100) / 100) * (MAX_SPEED - MIN_SPEED);
                     return {
-                        ...old,
-                        w,
-                        h,
-                        hits: old.hits ?? 0,
-                        contacts: old.contacts ?? new Set<Body>(),
-                        remeasure: old.remeasure ?? 0,
+                        x: width * ((i + 0.5) / Math.max(count, 1)),
+                        y: height * (0.2 + 0.6 * ((i * 0.618) % 1)),
+                        vx: i % 2 === 0 ? speed : -speed,
+                        vy: (i % 3 === 0 ? -1 : 1) * speed * VERTICAL_RATIO,
+                        w: 100,
+                        h: 40,
+                        hits: 0,
+                        contacts: new Set<Body>(),
+                        remeasure: 0,
                     };
-                }
-                const speed = MIN_SPEED + (((i * 37) % 100) / 100) * (MAX_SPEED - MIN_SPEED);
-                return {
-                    x: width * ((i + 0.5) / Math.max(count, 1)),
-                    y: height * (0.2 + 0.6 * ((i * 0.618) % 1)),
-                    vx: i % 2 === 0 ? speed : -speed,
-                    vy: (i % 3 === 0 ? -1 : 1) * speed * VERTICAL_RATIO,
-                    w,
-                    h,
-                                    hits: 0,
-                    contacts: new Set<Body>(),
-                    remeasure: 0,
-                };
+                });
+            }
+            bodiesRef.current.forEach((b, i) => {
+                const el = elRefs.current[i];
+                b.w = el?.offsetWidth ?? b.w;
+                b.h = el?.offsetHeight ?? b.h;
             });
         };
 
