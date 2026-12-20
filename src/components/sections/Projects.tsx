@@ -240,14 +240,7 @@ export default function Projects() {
                             className="text-6xl font-bold text-center"
                         >
                             {prefix && <>{prefix}{' '}</>}
-                            <span
-                                className="text-shimmer"
-                                style={{
-                                    backgroundImage: `linear-gradient(100deg, ${site.titleEffect.faceStart} 0%, ${site.titleEffect.faceEnd} 50%, ${site.titleEffect.faceStart} 100%)`,
-                                }}
-                            >
-                                {highlight}
-                            </span>
+                            <span className="text-shimmer">{highlight}</span>
                         </motion.h2>
                     );
                 })()}

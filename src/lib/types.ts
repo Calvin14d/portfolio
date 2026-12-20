@@ -59,12 +59,38 @@ export interface NavbarContent {
     ctaLabel: string;
 }
 
-/** Colours of the highlighted word in the TOP PROJECTS heading. Chosen in /admin. */
-export interface TitleEffect {
-    /** Highlight gradient start colour. */
-    faceStart: string;
-    /** Highlight gradient end colour. */
-    faceEnd: string;
+export interface SkillsGlobeSettings {
+    /** Slowest pill speed, px per second. */
+    minSpeed: number;
+    /** Fastest pill speed, px per second. */
+    maxSpeed: number;
+    /** Vertical speed as a multiple of horizontal speed. */
+    verticalRatio: number;
+    /** Skills on the globe at once. */
+    visibleCount: number;
+    /** A pill that bounces off others this many times is swapped for a skill not shown yet. */
+    collisionsBeforeSwap: number;
+}
+
+export interface CertificateChipSettings {
+    /** Skill chips shown per certificate before the list rotates. */
+    perCard: number;
+    /** Seconds between swaps of one chip. */
+    intervalSeconds: number;
+}
+
+export interface ThemeColorSettings {
+    darkMain: string;
+    darkSecond: string;
+    lightMain: string;
+    lightSecond: string;
+}
+
+/** Display settings edited in /admin. */
+export interface DisplaySettings {
+    skillsGlobe: SkillsGlobeSettings;
+    certificateChips: CertificateChipSettings;
+    themeColors: ThemeColorSettings;
 }
 
 export interface SiteContent {
@@ -73,7 +99,7 @@ export interface SiteContent {
     about: AboutContent;
     contact: ContactContent;
     headings: SiteHeadings;
-    titleEffect: TitleEffect;
+    display: DisplaySettings;
     footerText: string;
 }
 
