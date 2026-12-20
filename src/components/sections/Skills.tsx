@@ -11,8 +11,8 @@ import { isLand } from '@/lib/worldMask';
 const MIN_SPEED = 18;
 const MAX_SPEED = 40;
 const EDGE_PAD = 6;
-/** Vertical speed as a fraction of horizontal speed. */
-const VERTICAL_RATIO = 0.8;
+/** Vertical speed as a multiple of horizontal speed. Higher means more up-and-down travel and more collisions. */
+const VERTICAL_RATIO = 1.6;
 /** Number of skills on the globe at once. */
 const VISIBLE_COUNT = 5;
 /** A pill that has bounced off other pills this many times is swapped for a skill not shown yet. */
