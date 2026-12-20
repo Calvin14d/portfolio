@@ -1,4 +1,4 @@
-import type { Certificate, Project, SiteContent, Skill } from './types';
+import type { Certificate, Project, SiteContent, Skill, TitleEffect } from './types';
 
 const isProd = process.env.NODE_ENV === 'production';
 const base = isProd ? '/portfolio' : '';
@@ -11,6 +11,19 @@ const base = isProd ? '/portfolio' : '';
  *  - as a fallback if Firebase is unreachable or not configured,
  *  - and as the source for the "Seed defaults" action in the admin panel.
  */
+/** Default look of the 3D TOP PROJECTS title (green extrusion, yellow edge). */
+export const defaultTitleEffect: TitleEffect = {
+    layers: 14,
+    depth: 40,
+    bob: true,
+    tilt: true,
+    unfold: true,
+    highlight: '#ffffff',
+    faceStart: '#00ff41',
+    faceEnd: '#ffed00',
+    depthColor: '#00ff41',
+};
+
 export const defaultSiteContent: SiteContent = {
     navbar: {
         brand: 'Code Monarch',
@@ -89,6 +102,7 @@ export const defaultSiteContent: SiteContent = {
         otherProjectsDescription:
             'Additional experimental and support tools developed alongside major projects.',
     },
+    titleEffect: defaultTitleEffect,
     footerText: '© 2026 CODE MONARCH. All rights reserved.',
 };
 

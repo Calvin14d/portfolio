@@ -131,19 +131,19 @@ html[data-scrolling='true'] [data-navbar] {
   white-space: pre;
   background-image: linear-gradient(
     112deg,
-    color-mix(in srgb, var(--main-color) 25%, #fff) 8%,
-    var(--main-color) 30%,
-    #fff 46%,
-    var(--main-color) 54%,
-    var(--gradient-second) 74%,
-    color-mix(in srgb, var(--gradient-second) 40%, #000) 96%
+    color-mix(in srgb, var(--title-face-start) 25%, #fff) 8%,
+    var(--title-face-start) 30%,
+    var(--title-highlight) 46%,
+    var(--title-face-start) 54%,
+    var(--title-face-end) 74%,
+    color-mix(in srgb, var(--title-face-end) 40%, #000) 96%
   );
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--main-color) 55%, transparent));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--title-face-start) 55%, transparent));
   animation: title3dSheen 6s ease-in-out infinite;
 }
 

@@ -227,7 +227,7 @@ export default function Projects() {
                 >
                     $ projects --top
                 </motion.span>
-                <WaveHeading text={site.headings.projectsTitle} />
+                <WaveHeading text={site.headings.projectsTitle} effect={site.titleEffect} />
                 <p className={styles.dragHint}>
                     <i className='bx bx-hand-left'></i> Drag or swipe to spin
                 </p>
