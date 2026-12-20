@@ -138,8 +138,8 @@ Scroll-driven background:
 #### Sections
 
 `src/components/sections/Skills.tsx`
-- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe made of alternating `1` and `0` characters drawn on a canvas.
-- Each skill is a glass pill (icon, name, percentage, mini progress bar) that drifts sideways across the globe, bounces off the edges, and bounces off other pills. Certificate-earned skills (from each certificate's `skills` list) are added too, shown as “Certified” pills with no bar.
+- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe where only land is drawn, using alternating `1` and `0` characters on a canvas. The land shape comes from `src/lib/worldMask.ts`, a 1° land mask generated from Natural Earth 110m coastlines.
+- Each skill is a glass pill (icon, name, percentage, mini progress bar) that drifts sideways across the globe, bounces off the edges, and bounces off other pills. After a pill has collided with other pills 3 times (`SWAP_AFTER_HITS`), it swaps places with a random pill. Certificate-earned skills (from each certificate's `skills` list) are added too, shown as “Certified” pills with no bar.
 - Skills carry a `level` (0–100); hidden skills are skipped. Reduced motion draws a static globe.
 - Styling is handled by `src/components/sections/Skills.module.css`.
 

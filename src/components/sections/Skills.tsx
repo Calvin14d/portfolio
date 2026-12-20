@@ -5,6 +5,7 @@ import { useReducedMotion } from 'framer-motion';
 import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
+import { isLand } from '@/lib/worldMask';
 
 /** Horizontal speed range of the skill pills, in px per second. */
 const MIN_SPEED = 60;
@@ -13,37 +14,42 @@ const MAX_SPEED = 130;
 const LANE_PULL = 1.2;
 const LANE_DAMPING = 0.96;
 const EDGE_PAD = 6;
+/** A pill that has bounced off other pills this many times swaps places with a random pill. */
+const SWAP_AFTER_HITS = 3;
+/** Degrees between dots on the globe. */
+const DOT_STEP = 3;
 /** Rotation speed of the binary globe, in radians per second. */
 const GLOBE_SPEED = 0.12;
 const FALLBACK_COLOR = '#64ffda';
 
-/** Draws a rotating sphere made of alternating 1s and 0s on the canvas. */
+/** Draws a rotating globe where only land is filled with alternating 1s and 0s. */
 function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, color: string) {
     ctx.clearRect(0, 0, width, height);
     const radius = Math.min(width, height) * 0.36;
     const cx = width / 2;
     const cy = height / 2;
     const rotation = time * GLOBE_SPEED;
-    const latStep = 9;
-    const lonStep = 8;
 
-    ctx.font = `${Math.max(9, radius * 0.075)}px monospace`;
+    ctx.font = `${Math.max(7, radius * 0.07)}px monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
 
     let row = 0;
-    for (let lat = -80; lat <= 80; lat += latStep, row++) {
+    for (let lat = -87; lat <= 87; lat += DOT_STEP, row++) {
         const latRad = (lat * Math.PI) / 180;
         const cosLat = Math.cos(latRad);
         const y = Math.sin(latRad);
-        const count = Math.max(4, Math.round((360 * cosLat) / lonStep));
+        // Spread dots evenly across the sphere: fewer per row near the poles.
+        const count = Math.max(1, Math.round((360 * cosLat) / DOT_STEP));
         for (let k = 0; k < count; k++) {
-            const lon = (k / count) * Math.PI * 2 + rotation;
-            const x = cosLat * Math.sin(lon);
-            const z = cosLat * Math.cos(lon);
+            const angle = (k / count) * Math.PI * 2 + rotation;
+            const x = cosLat * Math.sin(angle);
+            const z = cosLat * Math.cos(angle);
             if (z < -0.05) continue; // back side of the globe is hidden
-            ctx.globalAlpha = 0.2 + 0.8 * Math.max(0, z);
+            const lonDeg = (((angle * 180) / Math.PI + 180) % 360 + 360) % 360 - 180;
+            if (!isLand(lat, lonDeg)) continue;
+            ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, z);
             const digit = (row + k) % 2 === 0 ? '1' : '0';
             ctx.fillText(digit, cx + x * radius, cy - y * radius);
         }
@@ -75,6 +81,10 @@ interface Body {
     w: number;
     h: number;
     laneY: number;
+    /** Number of new pill-on-pill collisions since the last swap. */
+    hits: number;
+    /** Pills this one is currently overlapping (so one contact counts once). */
+    contacts: Set<Body>;
 }
 
 export default function Skills() {
@@ -142,6 +152,8 @@ export default function Skills() {
                     w,
                     h,
                     laneY,
+                    hits: 0,
+                    contacts: new Set<Body>(),
                 };
             });
         };
@@ -215,7 +227,17 @@ export default function Skills() {
                     const dy = c.y - a.y;
                     const overlapX = (a.w + c.w) / 2 - Math.abs(dx);
                     const overlapY = (a.h + c.h) / 2 - Math.abs(dy);
-                    if (overlapX <= 0 || overlapY <= 0) continue;
+                    if (overlapX <= 0 || overlapY <= 0) {
+                        a.contacts.delete(c);
+                        c.contacts.delete(a);
+                        continue;
+                    }
+                    if (!a.contacts.has(c)) {
+                        a.contacts.add(c);
+                        c.contacts.add(a);
+                        a.hits += 1;
+                        c.hits += 1;
+                    }
 
                     if (overlapX < overlapY) {
                         const approaching = dx >= 0 ? a.vx > c.vx : a.vx < c.vx;
@@ -249,6 +271,20 @@ export default function Skills() {
                         }
                     }
                 }
+            }
+
+            // After enough collisions, a pill switches places with another random pill.
+            if (bodies.length > 1) {
+                bodies.forEach((b, i) => {
+                    if (b.hits < SWAP_AFTER_HITS) return;
+                    let j = Math.floor(Math.random() * (bodies.length - 1));
+                    if (j >= i) j += 1;
+                    const other = bodies[j];
+                    [b.x, other.x] = [other.x, b.x];
+                    [b.y, other.y] = [other.y, b.y];
+                    b.hits = 0;
+                    other.hits = 0;
+                });
             }
         };
 
