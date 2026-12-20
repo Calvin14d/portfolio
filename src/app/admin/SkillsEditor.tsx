@@ -196,18 +196,6 @@ export default function SkillsEditor({ skills, onReload, onNotify }: SkillsEdito
                     </div>
                     <div className={styles.grid2}>
                         <label className={styles.field}>
-                            <span className={styles.label}>Category</span>
-                            <input
-                                className={styles.input}
-                                value={form.category}
-                                placeholder="e.g. Security Tools"
-                                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                            />
-                            <span className={styles.fieldHint}>
-                                Skills are grouped into cards by this label. Leave empty to use “General”.
-                            </span>
-                        </label>
-                        <label className={styles.field}>
                             <span className={styles.label}>Proficiency (0–100)</span>
                             <input
                                 className={styles.input}

@@ -103,8 +103,8 @@ Scroll-driven background:
 - `Login.tsx`: Email/password sign-in form with friendly error messages.
 - `Dashboard.tsx`: Loads `siteContent/main`, `skills`, `certificates`, and `projects` from Firestore. On first run (no `siteContent/main`) shows an “Initialize content” onboarding action that calls `seedDefaults`. Hosts the main tabs (Site Content, Skills, Certificates, Top Projects, Other Projects) and keeps editors mounted so drafts survive tab switches.
 - `SiteContentEditor.tsx`: Edits all site-wide text (hero, about, contact, navbar, headings, footer) with sub-tabs and a single Save button writing `siteContent/main`.
-- `SkillsEditor.tsx`: Add/edit/delete/reorder/show-hide skills, including their `category` (grouping) and `level` (proficiency 0–100).
-- `CertificatesEditor.tsx`: Add/edit/delete/reorder/show-hide certificates (title, issuer, issue date, Credly badge URL and badge image).
+- `SkillsEditor.tsx`: Add/edit/delete/reorder/show-hide skills, including their `level` (proficiency 0–100).
+- `CertificatesEditor.tsx`: Add/edit/delete/reorder/show-hide certificates (title, issuer, issue date, skills earned as a comma-separated list, Credly badge URL and badge image).
 - `ProjectsEditor.tsx`: Add/edit/delete/reorder/show-hide projects for a given category (`top` or `other`); can move a project between categories.
 - `utils.ts`: shared Firestore error-message helper.
 - `ImageUrlField.tsx`: reusable image input with live preview, URL paste, and **Upload** button that uploads a local image to Cloudinary and fills the URL.
@@ -138,15 +138,14 @@ Scroll-driven background:
 #### Sections
 
 `src/components/sections/Skills.tsx`
-- Renders skills grouped into glass “category” cards (e.g. Programming, Web Development, Security Tools) from Firestore via `useContent()` (falls back to `defaultSkills`).
-- Each skill row shows an editable icon URL, name, proficiency percentage, and an animated progress bar that fills when scrolled into view.
-- Below the cards, an infinite marquee scrolls every visible skill (icon + name); it pauses on hover and is disabled under reduced motion.
-- Skills carry a `category` and `level` (0–100); hidden skills are skipped.
+- Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe made of alternating `1` and `0` characters drawn on a canvas.
+- Each skill is a glass pill (icon, name, percentage, mini progress bar) that orbits the globe on one of two rings. Pills in front are larger and brighter; orbit pauses on hover.
+- Skills carry a `level` (0–100); hidden skills are skipped. Reduced motion draws a static globe.
 - Styling is handled by `src/components/sections/Skills.module.css`.
 
 `src/components/sections/Certificates.tsx`
 - Renders the “Certificates” section from Firestore via `useContent()` (falls back to `defaultCertificates`).
-- Each glass card shows the badge image, title, issuer, issue date, and a “Verify on Credly” link to the badge URL.
+- Each glass card shows the badge image, title, issuer, issue date, the skills earned (chips from the `skills` list), and a “Verify on Credly” link to the badge URL.
 - Cards reveal with a staggered scroll animation and lift on hover; hidden certificates are skipped.
 - Styling is handled by `src/components/sections/Certificates.module.css`.
 

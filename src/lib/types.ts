@@ -91,6 +91,8 @@ export interface Certificate {
     badgeUrl: string;
     /** Badge image URL. */
     imageUrl: string;
+    /** Skills the badge lists as earned, e.g. "Incident Response". */
+    skills: string[];
     order: number;
     visible: boolean;
 }

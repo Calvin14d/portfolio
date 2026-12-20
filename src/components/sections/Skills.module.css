@@ -1,187 +1,118 @@
 .wrapper {
     width: 100%;
+    display: flex;
+    justify-content: center;
 }
 
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 24px;
-    width: 100%;
-}
-
-.card {
+/* Square stage that holds the globe and the orbiting skill pills. */
+.stage {
     position: relative;
-    overflow: hidden;
-    padding: 26px 24px 28px;
-    border-radius: 20px;
-    background: var(--glass-bg);
-    border: 1px solid color-mix(in srgb, var(--glass-border) 25%, transparent);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
-    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22);
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    width: min(100%, 560px);
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    isolation: isolate;
 }
 
-.card::before {
+.stage::before {
     content: '';
     position: absolute;
+    inset: 8%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--main-color) 18%, transparent), transparent 70%);
+    filter: blur(18px);
+    z-index: -1;
+}
+
+.globe {
+    position: absolute;
     inset: 0;
-    background: radial-gradient(circle 220px at var(--mx, 50%) var(--my, 50%),
-            color-mix(in srgb, var(--main-color) 16%, transparent),
-            transparent 70%);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
-.card:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--main-color) 55%, transparent);
-    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3), 0 0 26px color-mix(in srgb, var(--main-color) 22%, transparent);
-}
-
-.card:hover::before {
-    opacity: 1;
-}
-
-.cardTitle {
-    font-family: var(--font-share-tech-mono), 'Share Tech Mono', monospace;
-    font-size: 1.02rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--main-color);
-    margin: 0 0 18px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 30%, transparent);
-    text-shadow: 0 0 14px color-mix(in srgb, var(--main-color) 40%, transparent);
-}
-
-.skillList {
+/* Glass pill that orbits the globe. Position and depth are set from Skills.tsx. */
+.pill {
+    position: absolute;
+    left: 50%;
+    top: 50%;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-}
-
-.skillHeading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
-.skillIcon,
-.skillIconFallback {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-    flex-shrink: 0;
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--main-color) 45%, transparent));
-}
-
-.skillIconFallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-}
-
-.skillName {
-    font-size: 0.98rem;
-    font-weight: 600;
+    gap: 4px;
+    min-width: 96px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
     color: var(--foreground);
-    flex: 1;
-}
-
-.skillLevel {
-    font-family: var(--font-share-tech-mono), 'Share Tech Mono', monospace;
-    font-size: 0.78rem;
-    color: var(--main-color);
-    opacity: 0.85;
-}
-
-.barTrack {
-    height: 6px;
-    width: 100%;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--foreground) 10%, transparent);
-    overflow: hidden;
-}
-
-.barFill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--main-color), var(--gradient-second));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--main-color) 60%, transparent);
-}
-
-/* ===== Infinite marquee ===== */
-.marquee {
-    margin-top: 44px;
-    width: 100%;
-    overflow: hidden;
-    padding: 22px 0;
-    background: color-mix(in srgb, var(--glass-bg) 60%, transparent);
-    border-top: 1px solid color-mix(in srgb, var(--glass-border) 25%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 25%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-.marqueeTrack {
-    display: flex;
-    width: max-content;
-    animation: marqueeScroll 32s linear infinite;
-}
-
-.marquee:hover .marqueeTrack {
-    animation-play-state: paused;
-}
-
-.marqueeChunk {
-    display: flex;
-    align-items: center;
-    gap: 42px;
-    padding-right: 42px;
-}
-
-.marqueeItem {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.8rem;
     white-space: nowrap;
-    font-family: var(--font-share-tech-mono), 'Share Tech Mono', monospace;
-    font-size: 1.1rem;
-    letter-spacing: 0.04em;
-    color: var(--foreground);
-    opacity: 0.55;
-    filter: grayscale(1);
-    transition: opacity 0.3s ease, filter 0.3s ease, color 0.3s ease;
+    will-change: transform, left, top, opacity;
+    transition: border-color 0.2s ease;
+    cursor: default;
 }
 
-.marqueeItem:hover {
-    opacity: 1;
-    filter: none;
-    color: var(--main-color);
+.pill:hover {
+    border-color: var(--main-color);
 }
 
-.marqueeIcon {
-    width: 34px;
-    height: 34px;
+.pillIcon {
+    width: 22px;
+    height: 22px;
     object-fit: contain;
+    align-self: center;
 }
 
-@keyframes marqueeScroll {
-    from {
-        transform: translateX(0);
+.pillFallback {
+    align-self: center;
+    font-size: 1rem;
+    line-height: 22px;
+}
+
+.pillName {
+    font-weight: 600;
+    text-align: center;
+}
+
+.pillLevel {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    text-align: center;
+}
+
+.pillBar {
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 15%, transparent);
+    overflow: hidden;
+}
+
+.pillBarFill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--main-color), color-mix(in srgb, var(--main-color) 40%, white));
+}
+
+@media (max-width: 600px) {
+    .pill {
+        min-width: 0;
+        padding: 6px 8px;
+        font-size: 0.68rem;
     }
 
-    to {
-        transform: translateX(-50%);
+    .pillIcon {
+        width: 18px;
+        height: 18px;
     }
 }
 
-@media (max-width: 640px) {
-    .grid {
-        grid-template-columns: 1fr;
+@media (prefers-reduced-motion: reduce) {
+    .pill {
+        transition: none;
     }
 }

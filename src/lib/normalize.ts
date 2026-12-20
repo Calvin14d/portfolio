@@ -53,6 +53,9 @@ export function normalizeCertificate(id: string, data: unknown): Certificate {
         issuedDate: typeof raw.issuedDate === 'string' ? raw.issuedDate : '',
         badgeUrl: typeof raw.badgeUrl === 'string' ? raw.badgeUrl : '',
         imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : '',
+        skills: Array.isArray(raw.skills)
+            ? raw.skills.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+            : [],
         order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : 0,
         visible: raw.visible !== false,
     };

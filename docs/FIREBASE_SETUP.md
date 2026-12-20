@@ -130,8 +130,8 @@ Notes:
 | **Site Content → About** | About card headings, typing lines, status text, flip-side heading and contact links | `siteContent/main` |
 | **Site Content → Contact** | Contact heading/description, address, phone, email, social icons | `siteContent/main` |
 | **Site Content → Navbar, Headings & Footer** | Navbar brand, links, CTA label, section headings, footer text | `siteContent/main` |
-| **Skills** | Cards in the “My Skills” section (name, icon URL, hover terminal text, category, proficiency level, visibility, order) | `skills/{id}` |
-| **Certificates** | Cards in the “Certificates” section (title, issuer, issue date, Credly badge URL, badge image, visibility, order) | `certificates/{id}` |
+| **Skills** | Orbiting skill pills around the binary globe in the “My Skills” section (name, icon URL, proficiency level, visibility, order) | `skills/{id}` |
+| **Certificates** | Cards in the “Certificates” section (title, issuer, issue date, skills earned, Credly badge URL, badge image, visibility, order) | `certificates/{id}` |
 | **Top Projects** | Cards in the 3D carousel: title, short description, full details, stack, GitHub/live URLs, image URL, category, visibility, order | `projects/{id}` (`category: "top"`) |
 | **Other Projects** | Cards in the grid below the carousel (same fields plus the same View Project popup) | `projects/{id}` (`category: "other"`) |
 
@@ -160,10 +160,10 @@ siteContent/main
   footerText
 
 skills/{id}
-  name, iconUrl, terminalText, category, level, order, visible
+  name, iconUrl, terminalText, level, order, visible
 
 certificates/{id}
-  title, issuer, issuedDate, badgeUrl, imageUrl, order, visible
+  title, issuer, issuedDate, badgeUrl, imageUrl, skills[], order, visible
 
 projects/{id}
   title, description, details, stack, imageUrl,

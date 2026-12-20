@@ -128,3 +128,21 @@
         justify-content: center;
     }
 }
+
+.skills {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.skill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    font-size: 0.72rem;
+    font-family: var(--font-mono, monospace);
+    opacity: 0.9;
+}

@@ -21,6 +21,7 @@ interface CertificateFormState {
     issuedDate: string;
     badgeUrl: string;
     imageUrl: string;
+    skills: string;
     visible: boolean;
 }
 
@@ -30,8 +31,17 @@ const emptyForm: CertificateFormState = {
     issuedDate: '',
     badgeUrl: '',
     imageUrl: '',
+    skills: '',
     visible: true,
 };
+
+/** Splits the comma-separated skills textbox into a clean list. */
+function parseSkills(text: string): string[] {
+    return text
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+}
 
 export default function CertificatesEditor({ certificates, onReload, onNotify }: CertificatesEditorProps) {
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -53,6 +63,7 @@ export default function CertificatesEditor({ certificates, onReload, onNotify }:
             issuedDate: certificate.issuedDate,
             badgeUrl: certificate.badgeUrl,
             imageUrl: certificate.imageUrl,
+            skills: certificate.skills.join(', '),
             visible: certificate.visible,
         });
     };
@@ -79,6 +90,7 @@ export default function CertificatesEditor({ certificates, onReload, onNotify }:
                 issuedDate: form.issuedDate.trim(),
                 badgeUrl: form.badgeUrl.trim(),
                 imageUrl: form.imageUrl.trim(),
+                skills: parseSkills(form.skills),
                 visible: form.visible,
             };
 
@@ -206,6 +218,16 @@ export default function CertificatesEditor({ certificates, onReload, onNotify }:
                         </label>
                     </div>
                     <div className={styles.stack}>
+                        <label className={styles.field}>
+                            <span className={styles.label}>Skills earned</span>
+                            <textarea
+                                className={styles.textarea}
+                                value={form.skills}
+                                onChange={(e) => setForm((f) => ({ ...f, skills: e.target.value }))}
+                                placeholder="Cryptography, Incident Response, Threat Detection"
+                            />
+                            <span className={styles.hint}>Copy the Skills list from the Credly badge page. Separate with commas.</span>
+                        </label>
                         <ImageUrlField
                             label="Badge image URL"
                             value={form.imageUrl}

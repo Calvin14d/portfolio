@@ -52,6 +52,15 @@ export default function Certificates() {
                                     {cert.issuedDate}
                                 </p>
                             ) : null}
+                            {cert.skills.length > 0 ? (
+                                <ul className={styles.skills} aria-label="Skills earned">
+                                    {cert.skills.map((skill) => (
+                                        <li key={skill} className={styles.skill}>
+                                            {skill}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
                             {cert.badgeUrl ? (
                                 <a
                                     href={cert.badgeUrl}
