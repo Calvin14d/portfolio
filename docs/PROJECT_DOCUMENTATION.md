@@ -139,7 +139,7 @@ Scroll-driven background:
 
 `src/components/sections/Skills.tsx`
 - Renders the visible skills from Firestore via `useContent()` (falls back to `defaultSkills`) as a rotating globe made of alternating `1` and `0` characters drawn on a canvas.
-- Each skill is a glass pill (icon, name, percentage, mini progress bar) that orbits the globe on one of two rings. Pills in front are larger and brighter; orbit pauses on hover.
+- Each skill is a glass pill (icon, name, percentage, mini progress bar) that orbits the globe on one of two rings. Pills in front are larger and brighter; the orbit never pauses. Certificate-earned skills (from each certificate's `skills` list) are added to the globe too, shown as “Certified” pills with no bar.
 - Skills carry a `level` (0–100); hidden skills are skipped. Reduced motion draws a static globe.
 - Styling is handled by `src/components/sections/Skills.module.css`.
 

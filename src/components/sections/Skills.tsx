@@ -5,7 +5,6 @@ import { useReducedMotion } from 'framer-motion';
 import styles from './Skills.module.css';
 import { useContent } from '@/lib/content';
 import { sortByOrder } from '@/lib/normalize';
-import type { Skill } from '@/lib/types';
 
 /** Angular speed of the orbiting skills, in radians per second. */
 const ORBIT_SPEED = 0.35;
@@ -14,7 +13,11 @@ const GLOBE_SPEED = 0.12;
 const FALLBACK_COLOR = '#64ffda';
 
 interface OrbitItem {
-    skill: Skill;
+    key: string;
+    name: string;
+    iconUrl: string;
+    /** Proficiency 0–100. Undefined for skills that only come from a certificate. */
+    level?: number;
     ring: 0 | 1;
     phase: number;
     direction: 1 | -1;
@@ -62,26 +65,45 @@ function drawGlobe(ctx: CanvasRenderingContext2D, width: number, height: number,
 }
 
 export default function Skills() {
-    const { skills } = useContent();
+    const { skills, certificates } = useContent();
     const reduceMotion = useReducedMotion();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
     const elRefs = useRef<(HTMLDivElement | null)[]>([]);
     const itemsRef = useRef<OrbitItem[]>([]);
 
-    const visible = useMemo(() => sortByOrder(skills.filter((skill) => skill.visible)), [skills]);
+    // Skills from the Skills collection, then any skill earned from a visible certificate
+    // that isn't already listed (matched case-insensitively).
+    const items = useMemo<OrbitItem[]>(() => {
+        const seen = new Set<string>();
+        const entries: Array<Pick<OrbitItem, 'name' | 'iconUrl' | 'level'>> = [];
 
-    // Alternate skills between an inner and an outer orbit so pills don't pile up.
-    const items = useMemo<OrbitItem[]>(
-        () =>
-            visible.map((skill, index) => ({
-                skill,
-                ring: (index % 2) as 0 | 1,
-                phase: (index / Math.max(visible.length, 1)) * Math.PI * 2 + (index % 2) * 0.5,
-                direction: index % 4 < 2 ? 1 : -1,
-            })),
-        [visible],
-    );
+        for (const skill of sortByOrder(skills.filter((item) => item.visible))) {
+            const key = skill.name.trim().toLowerCase();
+            if (!key || seen.has(key)) continue;
+            seen.add(key);
+            entries.push({ name: skill.name, iconUrl: skill.iconUrl, level: skill.level });
+        }
+
+        for (const cert of sortByOrder(certificates.filter((item) => item.visible))) {
+            for (const name of cert.skills) {
+                const key = name.trim().toLowerCase();
+                if (!key || seen.has(key)) continue;
+                seen.add(key);
+                entries.push({ name: name.trim(), iconUrl: '' });
+            }
+        }
+
+        const count = Math.max(entries.length, 1);
+        return entries.map((entry, index) => ({
+            ...entry,
+            key: entry.name.toLowerCase(),
+            // Alternate between an inner and an outer orbit so pills don't pile up.
+            ring: (index % 2) as 0 | 1,
+            phase: (index / count) * Math.PI * 2 + (index % 2) * 0.5,
+            direction: index % 4 < 2 ? 1 : -1,
+        }));
+    }, [skills, certificates]);
 
     useEffect(() => {
         itemsRef.current = items;
@@ -113,7 +135,6 @@ export default function Skills() {
         observer.observe(stage);
 
         let elapsed = 0;
-        let paused = false;
         let frame = 0;
         let last = performance.now();
 
@@ -139,21 +160,11 @@ export default function Skills() {
         const render = (now: number) => {
             const dt = (now - last) / 1000;
             last = now;
-            if (!paused) elapsed += dt;
+            elapsed += dt;
             drawGlobe(ctx, width, height, elapsed, color);
             placeItems();
             frame = requestAnimationFrame(render);
         };
-
-        const pause = () => {
-            paused = true;
-        };
-        const resume = () => {
-            paused = false;
-            last = performance.now();
-        };
-        stage.addEventListener('pointerenter', pause);
-        stage.addEventListener('pointerleave', resume);
 
         if (reduceMotion) {
             drawGlobe(ctx, width, height, 0, color);
@@ -162,16 +173,13 @@ export default function Skills() {
             frame = requestAnimationFrame(render);
         }
 
-
         return () => {
             cancelAnimationFrame(frame);
             observer.disconnect();
-            stage.removeEventListener('pointerenter', pause);
-            stage.removeEventListener('pointerleave', resume);
         };
     }, [reduceMotion, items]);
 
-    if (visible.length === 0) {
+    if (items.length === 0) {
         return <p className="text-lg opacity-70 font-mono">No skills to display yet.</p>;
     }
 
@@ -181,26 +189,32 @@ export default function Skills() {
                 <canvas ref={canvasRef} className={styles.globe} aria-hidden="true" />
                 {items.map((item, index) => (
                     <div
-                        key={item.skill.id}
+                        key={item.key}
                         ref={(el) => {
                             elRefs.current[index] = el;
                         }}
                         className={styles.pill}
-                        title={`${item.skill.name} · ${item.skill.level}%`}
+                        title={item.level !== undefined ? `${item.name} · ${item.level}%` : item.name}
                     >
-                        {item.skill.iconUrl ? (
+                        {item.iconUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={item.skill.iconUrl} alt="" className={styles.pillIcon} />
+                            <img src={item.iconUrl} alt="" className={styles.pillIcon} />
                         ) : (
                             <span className={styles.pillFallback} aria-hidden="true">
                                 ⚡
                             </span>
                         )}
-                        <span className={styles.pillName}>{item.skill.name}</span>
-                        <span className={styles.pillLevel}>{item.skill.level}%</span>
-                        <span className={styles.pillBar} aria-hidden="true">
-                            <span className={styles.pillBarFill} style={{ width: `${item.skill.level}%` }} />
-                        </span>
+                        <span className={styles.pillName}>{item.name}</span>
+                        {item.level !== undefined ? (
+                            <>
+                                <span className={styles.pillLevel}>{item.level}%</span>
+                                <span className={styles.pillBar} aria-hidden="true">
+                                    <span className={styles.pillBarFill} style={{ width: `${item.level}%` }} />
+                                </span>
+                            </>
+                        ) : (
+                            <span className={styles.pillLevel}>Certified</span>
+                        )}
                     </div>
                 ))}
             </div>
