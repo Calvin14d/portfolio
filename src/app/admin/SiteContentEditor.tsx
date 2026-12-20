@@ -634,37 +634,13 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
                     </div>
 
                     <div className={styles.card}>
-                        <h2 className={styles.sectionTitle}>TOP PROJECTS title (3D)</h2>
+                        <h2 className={styles.sectionTitle}>TOP PROJECTS heading colours</h2>
                         <p className={styles.hint}>
-                            The look of the 3D heading above the projects carousel. Colours are picked here; the heading text itself is set above.
+                            The highlighted word in the TOP PROJECTS heading uses a gradient between these two colours.
                         </p>
                         <div className={styles.grid2}>
                             <label className={styles.field}>
-                                <span className={styles.label}>Layers per letter (2–30)</span>
-                                <input
-                                    className={styles.input}
-                                    type="number"
-                                    min={2}
-                                    max={30}
-                                    value={draft.titleEffect.layers}
-                                    onChange={(e) => setTitleEffect({ layers: Number(e.target.value) || 2 })}
-                                />
-                            </label>
-                            <label className={styles.field}>
-                                <span className={styles.label}>Depth in px (0–150)</span>
-                                <input
-                                    className={styles.input}
-                                    type="number"
-                                    min={0}
-                                    max={150}
-                                    value={draft.titleEffect.depth}
-                                    onChange={(e) => setTitleEffect({ depth: Number(e.target.value) || 0 })}
-                                />
-                            </label>
-                        </div>
-                        <div className={styles.grid2}>
-                            <label className={styles.field}>
-                                <span className={styles.label}>Face start colour</span>
+                                <span className={styles.label}>Gradient start colour</span>
                                 <input
                                     className={styles.input}
                                     type="color"
@@ -673,7 +649,7 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
                                 />
                             </label>
                             <label className={styles.field}>
-                                <span className={styles.label}>Face end colour</span>
+                                <span className={styles.label}>Gradient end colour</span>
                                 <input
                                     className={styles.input}
                                     type="color"
@@ -681,49 +657,7 @@ export default function SiteContentEditor({ content, onSaved }: SiteContentEdito
                                     onChange={(e) => setTitleEffect({ faceEnd: e.target.value })}
                                 />
                             </label>
-                            <label className={styles.field}>
-                                <span className={styles.label}>Highlight colour</span>
-                                <input
-                                    className={styles.input}
-                                    type="color"
-                                    value={draft.titleEffect.highlight}
-                                    onChange={(e) => setTitleEffect({ highlight: e.target.value })}
-                                />
-                            </label>
-                            <label className={styles.field}>
-                                <span className={styles.label}>Depth (extrusion) colour</span>
-                                <input
-                                    className={styles.input}
-                                    type="color"
-                                    value={draft.titleEffect.depthColor}
-                                    onChange={(e) => setTitleEffect({ depthColor: e.target.value })}
-                                />
-                            </label>
                         </div>
-                        <label className={styles.checkboxRow}>
-                            <input
-                                type="checkbox"
-                                checked={draft.titleEffect.unfold}
-                                onChange={(e) => setTitleEffect({ unfold: e.target.checked })}
-                            />
-                            Letters unfold in on first view
-                        </label>
-                        <label className={styles.checkboxRow}>
-                            <input
-                                type="checkbox"
-                                checked={draft.titleEffect.bob}
-                                onChange={(e) => setTitleEffect({ bob: e.target.checked })}
-                            />
-                            Letters bob up and down
-                        </label>
-                        <label className={styles.checkboxRow}>
-                            <input
-                                type="checkbox"
-                                checked={draft.titleEffect.tilt}
-                                onChange={(e) => setTitleEffect({ tilt: e.target.checked })}
-                            />
-                            Title tilts toward the pointer
-                        </label>
                     </div>
 
                     <div className={styles.card}>

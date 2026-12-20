@@ -11,17 +11,10 @@ const base = isProd ? '/portfolio' : '';
  *  - as a fallback if Firebase is unreachable or not configured,
  *  - and as the source for the "Seed defaults" action in the admin panel.
  */
-/** Default look of the 3D TOP PROJECTS title (green extrusion, yellow edge). */
+/** Default colours of the TOP PROJECTS highlight (the dark theme's green and yellow). */
 export const defaultTitleEffect: TitleEffect = {
-    layers: 14,
-    depth: 40,
-    bob: true,
-    tilt: true,
-    unfold: true,
-    highlight: '#ffffff',
     faceStart: '#00ff41',
     faceEnd: '#ffed00',
-    depthColor: '#00ff41',
 };
 
 export const defaultSiteContent: SiteContent = {

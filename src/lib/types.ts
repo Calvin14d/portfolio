@@ -59,26 +59,12 @@ export interface NavbarContent {
     ctaLabel: string;
 }
 
-/** Look of the 3D TOP PROJECTS title. Colours are hex values chosen in /admin. */
+/** Colours of the highlighted word in the TOP PROJECTS heading. Chosen in /admin. */
 export interface TitleEffect {
-    /** Stacked layers per letter (more = thicker, smoother extrusion). */
-    layers: number;
-    /** Total extrusion depth in px. */
-    depth: number;
-    /** Letters bob gently up and down. */
-    bob: boolean;
-    /** The word tilts toward the pointer. */
-    tilt: boolean;
-    /** Letters unfold in on first view. */
-    unfold: boolean;
-    /** Specular highlight in the middle of the face gradient. */
-    highlight: string;
-    /** Face gradient start colour. */
+    /** Highlight gradient start colour. */
     faceStart: string;
-    /** Face gradient end colour. */
+    /** Highlight gradient end colour. */
     faceEnd: string;
-    /** Colour of the extrusion (it darkens toward the back). */
-    depthColor: string;
 }
 
 export interface SiteContent {

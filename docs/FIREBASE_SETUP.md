@@ -130,7 +130,7 @@ Notes:
 | **Site Content → About** | About card headings, typing lines, status text, flip-side heading and contact links | `siteContent/main` |
 | **Site Content → Contact** | Contact heading/description, address, phone, email, social icons | `siteContent/main` |
 | **Site Content → Navbar, Headings & Footer** | Navbar brand, links, CTA label, section headings, footer text | `siteContent/main` |
-| **Site Content → TOP PROJECTS title (3D)** | Layers, depth, face/highlight/depth colours, unfold/bob/tilt switches (`titleEffect`) | `siteContent/main` |
+| **Site Content → TOP PROJECTS heading colours** | Gradient start/end colours of the highlighted heading word (`titleEffect`) | `siteContent/main` |
 | **Skills** | Orbiting skill pills around the binary globe in the “My Skills” section (name, icon URL, proficiency level, visibility, order) | `skills/{id}` |
 | **Certificates** | Cards in the “Certificates” section (title, issuer, issue date, skills earned, Credly badge URL, badge image, visibility, order) | `certificates/{id}` |
 | **Top Projects** | Cards in the 3D carousel: title, short description, full details, stack, GitHub/live URLs, image URL, category, visibility, order | `projects/{id}` (`category: "top"`) |
